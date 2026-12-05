@@ -1,5 +1,6 @@
 import type { GoldProduct, Language } from '@/lib/types';
 import type { LocalizationService } from '@/lib/localization';
+import { Hallmark, Icon, type Karat } from './ui';
 
 interface Props {
   language: Language;
@@ -7,91 +8,104 @@ interface Props {
   exchangeRate: number | null;
   showApiWarning: boolean;
   isFetchingFresh: boolean;
+  loading: boolean;
   loc: LocalizationService;
+  onRefresh: () => void;
   onRefreshExchangeRate: () => void;
 }
 
+/** The live price board: buy and sell per gram for each karat, like a dealer's counter board. */
 export default function PriceCards({
   language,
   goldPrices,
   exchangeRate,
   showApiWarning,
   isFetchingFresh,
+  loading,
   loc,
+  onRefresh,
   onRefreshExchangeRate,
 }: Readonly<Props>) {
   const ar = language === 'ar';
+  const busy = isFetchingFresh || loading;
 
-  const gold21 = goldPrices.find(p => p.name.toLowerCase().includes('21k'));
-  const gold24 = goldPrices.find(p => p.name.toLowerCase().includes('24k'));
+  const rows: { karat: Karat; product?: GoldProduct }[] = [
+    { karat: '24', product: goldPrices.find(p => p.name.toLowerCase().includes('24k')) },
+    { karat: '21', product: goldPrices.find(p => p.name.toLowerCase().includes('21k')) },
+  ];
 
   return (
-    <>
-      <div className="market-overview compact" aria-label="Live gold prices" aria-live="polite">
-        <div className="price-card" id="card21k">
-          <div className="card-left">
-            <div className="card-title">{ar ? 'ذهب ٢١ قيراط' : '21K Gold'}</div>
-            <div className="card-sub">{ar ? 'ج.م / جرام' : 'EGP / gram'}</div>
-          </div>
-          <div className="card-right">
-            <div className="price-buy">{gold21 ? loc.formatPrice(gold21.ask) : '--'}</div>
-            <div className="price-sell">
-              {ar ? 'بيع: ' : 'Sell: '}
-              {gold21 ? loc.formatPrice(gold21.bid) : '--'}
-            </div>
-          </div>
+    <section className="board" aria-labelledby="board-title">
+      <div className="board-head">
+        <div>
+          <h2 id="board-title" className="board-title">{ar ? 'سعر الجرام اليوم' : 'Gold price per gram'}</h2>
+          <p className="board-sub" aria-live="polite">
+            {busy
+              ? (ar ? 'جاري التحديث…' : 'Updating…')
+              : (ar ? 'بالجنيه المصري، يتحدث كل 5 دقائق' : 'In EGP, refreshed every 5 minutes')}
+          </p>
         </div>
-
-        <div className="price-card" id="card24k">
-          <div className="card-left">
-            <div className="card-title">{ar ? 'ذهب ٢٤ قيراط' : '24K Gold'}</div>
-            <div className="card-sub">{ar ? 'ج.م / جرام' : 'EGP / gram'}</div>
-          </div>
-          <div className="card-right">
-            <div className="price-buy">{gold24 ? loc.formatPrice(gold24.ask) : '--'}</div>
-            <div className="price-sell">
-              {ar ? 'بيع: ' : 'Sell: '}
-              {gold24 ? loc.formatPrice(gold24.bid) : '--'}
-            </div>
-          </div>
-        </div>
+        <button
+          type="button"
+          className="btn btn-quiet btn-sm"
+          onClick={onRefresh}
+          disabled={busy}
+          aria-label={ar ? 'تحديث أسعار الذهب' : 'Refresh gold prices'}
+        >
+          <Icon name="refresh" className={busy ? 'spin' : undefined} />
+          <span>{ar ? 'تحديث' : 'Refresh'}</span>
+        </button>
       </div>
 
-      {isFetchingFresh && (
-        <div className="prices-refreshing" aria-live="polite">
-          <i className="fas fa-sync-alt fa-spin" aria-hidden="true" />
-          <span>{ar ? 'جاري تحديث الأسعار…' : 'Updating prices…'}</span>
-        </div>
-      )}
+      <table className="board-table">
+        <thead>
+          <tr>
+            <th scope="col"><span className="sr-only">{ar ? 'العيار' : 'Karat'}</span></th>
+            <th scope="col">{ar ? 'شراء' : 'Buy'}</th>
+            <th scope="col">{ar ? 'بيع' : 'Sell'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ karat, product }) => (
+            <tr key={karat}>
+              <th scope="row">
+                <span className="board-karat">
+                  <Hallmark karat={karat} />
+                  <span className="board-karat-name">{ar ? `عيار ${karat}` : `${karat} karat`}</span>
+                </span>
+              </th>
+              <td className="num board-buy">{product ? loc.formatAmount(product.ask) : '--'}</td>
+              <td className="num board-sell">{product ? loc.formatAmount(product.bid) : '--'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
       {showApiWarning && (
-        <div className="api-warning" aria-live="assertive">
-          <div className="warning-content">
-            <i className="fas fa-exclamation-triangle" />
-            <span>{loc.translate('Fallback API Warning')}</span>
-          </div>
-        </div>
+        <p className="board-note" role="status">
+          <Icon name="alert" />
+          <span>{loc.translate('Fallback API Warning')}</span>
+        </p>
       )}
 
       {exchangeRate !== null && (
-        <div className="exchange-rate-info" aria-live="polite">
-          <div className="rate-content">
-            <i className="fas fa-exchange-alt" />
-            <span className="rate-text">
-              <span>{ar ? 'دولار/جنيه:' : 'USD/EGP:'}</span>
-              <span className="rate-value">{exchangeRate.toFixed(2)}</span>
-            </span>
-            <button
-              className="rate-refresh-btn"
-              onClick={onRefreshExchangeRate}
-              title="Refresh exchange rate"
-              aria-label="Refresh exchange rate"
-            >
-              <i className="fas fa-sync-alt" />
-            </button>
-          </div>
+        <div className="board-foot">
+          <span className="board-rate">
+            <span>{ar ? 'سعر الدولار' : 'USD/EGP'}</span>
+            <bdi className="num">{loc.formatAmount(exchangeRate)}</bdi>
+          </span>
+          <button
+            type="button"
+            className="icon-btn icon-btn-sm"
+            onClick={onRefreshExchangeRate}
+            disabled={loading}
+            aria-label={ar ? 'تحديث سعر الدولار' : 'Refresh exchange rate'}
+            title={ar ? 'تحديث سعر الدولار' : 'Refresh exchange rate'}
+          >
+            <Icon name="refresh" size={14} />
+          </button>
         </div>
       )}
-    </>
+    </section>
   );
 }

@@ -1,5 +1,6 @@
 import type { GoldProduct, Language } from '@/lib/types';
 import type { LocalizationService } from '@/lib/localization';
+import { Icon } from './ui';
 
 // ── helpers ───────────────────────────────────────────────────
 function detectKarat(productId: string) {
@@ -22,21 +23,21 @@ function GoldToMoneyInputs({
   ar, quantity, weightPerPiece, onQuantityChange, onWeightPerPieceChange,
 }: Readonly<GoldToMoneyInputsProps>) {
   return (
-    <div className="input-row">
-      <div className="input-group">
-        <label htmlFor="quantity">{ar ? 'الكمية / القطع' : 'Quantity / Pieces'}</label>
+    <div className="field-row">
+      <div className="field">
+        <label htmlFor="quantity">{ar ? 'عدد القطع' : 'Pieces'}</label>
         <input
           type="number" id="quantity" min="1"
           value={quantity} onChange={e => onQuantityChange(e.target.value)}
           placeholder="1" inputMode="numeric"
         />
       </div>
-      <div className="input-group">
-        <label htmlFor="weightPerPiece">{ar ? 'وزن القطعة (جرام)' : 'Weight per piece (g)'}</label>
+      <div className="field">
+        <label htmlFor="weightPerPiece">{ar ? 'وزن القطعة بالجرام' : 'Weight per piece, g'}</label>
         <input
           type="number" id="weightPerPiece" min="0" step="0.01"
           value={weightPerPiece} onChange={e => onWeightPerPieceChange(e.target.value)}
-          placeholder={ar ? 'تلقائي للسبائك' : 'Auto for ingots'}
+          placeholder={ar ? 'تلقائي للسبائك' : 'Auto for ingots'} inputMode="decimal"
         />
       </div>
     </div>
@@ -55,23 +56,23 @@ function MoneyToGoldInputs({
   ar, moneyAmount, preference, onMoneyAmountChange, onPreferenceChange,
 }: Readonly<MoneyToGoldInputsProps>) {
   return (
-    <div className="input-row">
-      <div className="input-group">
-        <label htmlFor="moneyAmount">{ar ? 'المبلغ (ج.م)' : 'Money Amount (EGP)'}</label>
+    <div className="field-row">
+      <div className="field">
+        <label htmlFor="moneyAmount">{ar ? 'المبلغ بالجنيه' : 'Budget, EGP'}</label>
         <input
           type="number" id="moneyAmount" min="0" step="0.01"
           value={moneyAmount} onChange={e => onMoneyAmountChange(e.target.value)}
           placeholder="0.00" inputMode="decimal"
         />
       </div>
-      <div className="input-group">
-        <label htmlFor="preference">{ar ? 'تفضيل' : 'Preference'}</label>
+      <div className="field">
+        <label htmlFor="preference">{ar ? 'طريقة الشراء' : 'Buy as'}</label>
         <select
           id="preference" value={preference}
           onChange={e => onPreferenceChange(e.target.value as 'pieces' | 'grams')}
         >
-          <option value="pieces">{ar ? 'قطع كاملة (سبائك/عملات)' : 'Whole pieces (ingots / coins)'}</option>
-          <option value="grams">{ar ? 'السماح بالجرامات' : 'Allow fractional grams'}</option>
+          <option value="pieces">{ar ? 'قطع كاملة (سبائك أو عملات)' : 'Whole pieces (ingots or coins)'}</option>
+          <option value="grams">{ar ? 'بالجرام' : 'Any weight in grams'}</option>
         </select>
       </div>
     </div>
@@ -86,20 +87,19 @@ interface Karat18kFeeProps {
 
 function Karat18kFee({ ar, custom18kFee, onCustom18kFeeChange }: Readonly<Karat18kFeeProps>) {
   return (
-    <div className="input-row" id="custom18kFeeRow">
-      <div className="input-group">
-        <label htmlFor="custom18kFee">
-          {ar ? 'رسوم ١٨ قيراط المخصصة (ج.م/جرام)' : '18K Custom Fee (EGP/gram)'}
-        </label>
-        <input
-          type="number" id="custom18kFee" min="0" step="0.01"
-          value={custom18kFee} onChange={e => onCustom18kFeeChange(e.target.value)}
-          placeholder="Optional" inputMode="decimal"
-        />
-        <small className="input-note">
-          {ar ? 'اختياري — اتركه فارغاً لاستخدام 2% من القيمة' : 'Optional — leave blank to use 2% of value'}
-        </small>
-      </div>
+    <div className="field" id="custom18kFeeRow">
+      <label htmlFor="custom18kFee">
+        {ar ? 'مصنعية عيار 18، ج.م للجرام' : '18K workmanship, EGP per gram'}
+      </label>
+      <input
+        type="number" id="custom18kFee" min="0" step="0.01"
+        value={custom18kFee} onChange={e => onCustom18kFeeChange(e.target.value)}
+        placeholder={ar ? 'اختياري' : 'Optional'} inputMode="decimal"
+        aria-describedby="custom18kFeeNote"
+      />
+      <small className="field-note" id="custom18kFeeNote">
+        {ar ? 'اتركه فارغاً لاستخدام 2% من القيمة' : 'Leave empty to use 2% of the value'}
+      </small>
     </div>
   );
 }
@@ -126,6 +126,8 @@ interface Props {
   onCustom18kFeeChange: (v: string) => void;
   onCalculate: () => void;
   onSave: () => void;
+  onShowHistory: () => void;
+  onShare: () => void;
 }
 
 export default function CalculatorSection({
@@ -134,59 +136,70 @@ export default function CalculatorSection({
   moneyAmount, preference, custom18kFee, autoFeeLabel,
   onCalcTypeChange, onSelectedProductChange, onQuantityChange,
   onWeightPerPieceChange, onMoneyAmountChange, onPreferenceChange,
-  onCustom18kFeeChange, onCalculate, onSave,
+  onCustom18kFeeChange, onCalculate, onSave, onShowHistory, onShare,
 }: Readonly<Props>) {
   const ar    = language === 'ar';
   const karat = detectKarat(selectedProduct);
+  const feeHelp = ar
+    ? 'مصنعية التاجر لكل جرام، وتتغير حسب العيار والكمية. يمكنك إدخال مصنعية عيار 18 يدوياً.'
+    : 'The dealer’s workmanship fee per gram. It depends on the karat and the quantity. You can enter the 18K fee yourself.';
 
   return (
-    <section className="calculator-section" aria-label="Gold calculator">
-      <h2>{ar ? 'حاسبة مدخرات الذهب' : 'Gold Savings Calculator'}</h2>
+    <section className="panel calculator" id="calculator" aria-labelledby="calc-title">
+      <div className="panel-head">
+        <h2 id="calc-title" className="panel-title">{ar ? 'احسب' : 'Calculate'}</h2>
+        <div className="panel-tools">
+          <button type="button" className="btn btn-quiet btn-sm" onClick={onShowHistory}>
+            <Icon name="history" />
+            <span>{ar ? 'السجل' : 'History'}</span>
+          </button>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={onShare}>
+            <Icon name="share" />
+            <span>{ar ? 'مشاركة' : 'Share'}</span>
+          </button>
+        </div>
+      </div>
 
-      <div className="calculator-grid">
-        {/* Product select */}
-        <div className="input-group">
-          <label htmlFor="selectedProduct">{ar ? 'اختر المنتج' : 'Select Product'}</label>
+      <form
+        className="form"
+        onSubmit={e => { e.preventDefault(); onCalculate(); }}
+        noValidate
+      >
+        <fieldset className="segmented">
+          <legend className="sr-only">{ar ? 'نوع العملية' : 'Calculation type'}</legend>
+          <label className="segment">
+            <input
+              type="radio" name="calcType" value="goldToMoney"
+              checked={calcType === 'goldToMoney'}
+              onChange={() => onCalcTypeChange('goldToMoney')}
+            />
+            <span>{ar ? 'ذهب إلى نقود' : 'Gold to cash'}</span>
+          </label>
+          <label className="segment">
+            <input
+              type="radio" name="calcType" value="moneyToGold"
+              checked={calcType === 'moneyToGold'}
+              onChange={() => onCalcTypeChange('moneyToGold')}
+            />
+            <span>{ar ? 'نقود إلى ذهب' : 'Cash to gold'}</span>
+          </label>
+        </fieldset>
+
+        <div className="field">
+          <label htmlFor="selectedProduct">{ar ? 'المنتج' : 'Product'}</label>
           <select
             id="selectedProduct" value={selectedProduct}
             onChange={e => onSelectedProductChange(e.target.value)}
-            aria-label="Select gold product"
           >
-            <option value="">{ar ? 'اختر منتج…' : 'Choose a product…'}</option>
+            <option value="">{ar ? 'اختر منتجاً' : 'Choose a product'}</option>
             {goldPrices.map(p => (
               <option key={p.id} value={String(p.id)}>
-                {p.formatted_name} — {loc.formatPrice(p.ask)}
+                {loc.translate(p.formatted_name)} · {loc.formatPrice(p.ask)}
               </option>
             ))}
           </select>
         </div>
 
-        {/* Calculation type toggle */}
-        <fieldset className="calc-type">
-          <legend className="sr-only">{ar ? 'نوع العملية' : 'Calculation Type'}</legend>
-          <div className="radio-group">
-            <label className="radio-label">
-              <input
-                type="radio" name="calcType" value="goldToMoney"
-                checked={calcType === 'goldToMoney'}
-                onChange={() => onCalcTypeChange('goldToMoney')}
-              />
-              <i className="fas fa-coins" aria-hidden="true" />
-              <span>{ar ? 'ذهب ← نقود' : 'Gold → Cash'}</span>
-            </label>
-            <label className="radio-label">
-              <input
-                type="radio" name="calcType" value="moneyToGold"
-                checked={calcType === 'moneyToGold'}
-                onChange={() => onCalcTypeChange('moneyToGold')}
-              />
-              <i className="fas fa-money-bill-wave" aria-hidden="true" />
-              <span>{ar ? 'نقود ← ذهب' : 'Cash → Gold'}</span>
-            </label>
-          </div>
-        </fieldset>
-
-        {/* Conditional inputs */}
         {calcType === 'goldToMoney' && (
           <GoldToMoneyInputs
             ar={ar} quantity={quantity} weightPerPiece={weightPerPiece}
@@ -208,47 +221,26 @@ export default function CalculatorSection({
           />
         )}
 
-        {/* Auto fee */}
-        <div className="input-group">
-          <label>
-            {ar ? 'رسوم تلقائية' : 'Auto Fee'}
-            <span
-              className="help-icon"
-              title={ar ? 'الرسوم محسوبة تلقائياً بناءً على عيار الذهب المختار. يمكنك تخصيص رسوم عيار ١٨ يدوياً.' : 'Fee is auto-calculated based on gold karat. You can override the 18K fee manually.'}
-              aria-label={ar ? 'معلومات عن الرسوم التلقائية' : 'Info about auto fee'}
-            >
-              <i className="fas fa-info-circle" aria-hidden="true" />
+        <div className="fee-row" aria-live="polite">
+          <span className="fee-label">
+            {ar ? 'المصنعية' : 'Workmanship fee'}
+            <span className="help" tabIndex={0} role="note" aria-label={feeHelp} title={feeHelp}>
+              <Icon name="info" size={14} />
             </span>
-          </label>
-          <div className="fee-display" id="autoFeeDisplay" aria-live="polite">
-            <span className="fee-value">{autoFeeLabel}</span>
-            <small className="fee-note">
-              {ar ? 'محسوب تلقائياً حسب نوع الذهب' : 'Automatically calculated per gold type'}
-            </small>
-          </div>
+          </span>
+          <bdi className="fee-value">{autoFeeLabel}</bdi>
         </div>
 
-        {/* Actions */}
-        <div className="calc-actions">
-          <button
-            className="calculate-btn"
-            onClick={onCalculate}
-            title={ar ? 'احسب قيمة الذهب بناءً على المدخلات' : 'Calculate gold value based on your inputs'}
-          >
-            <i className="fas fa-calculator" />
-            <span>{ar ? 'احسب' : 'Calculate'}</span>
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary">
+            {ar ? 'احسب' : 'Calculate'}
           </button>
-          <button
-            className="calculate-btn secondary"
-            onClick={onSave}
-            title={ar ? 'احفظ نتيجة الحساب الحالي في السجل' : 'Save the current calculation result to history'}
-          >
-            <i className="fas fa-bookmark" />
+          <button type="button" className="btn btn-secondary" onClick={onSave}>
+            <Icon name="bookmark" />
             <span>{ar ? 'حفظ' : 'Save'}</span>
           </button>
         </div>
-      </div>
-
+      </form>
     </section>
   );
 }

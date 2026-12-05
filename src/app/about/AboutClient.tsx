@@ -2,10 +2,10 @@
 
 import InfoPageLayout from '@/components/InfoPageLayout';
 import type { Language } from '@/lib/types';
+import { Icon } from '@/components/ui';
 
 const socialLinks = [
   {
-    iconClass: 'fas fa-globe',
     labelEn: 'Portfolio',
     labelAr: 'الموقع الشخصي',
     href: 'https://tarekragab.com',
@@ -13,23 +13,20 @@ const socialLinks = [
     descAr: 'tarekragab.com',
   },
   {
-    iconClass: 'fab fa-linkedin',
     labelEn: 'LinkedIn',
     labelAr: 'لينكد إن',
     href: 'https://www.linkedin.com/in/tarek-ragab/',
-    descEn: 'Connect professionally',
-    descAr: 'تواصل معي مهنياً',
+    descEn: 'Work history',
+    descAr: 'الخبرات',
   },
   {
-    iconClass: 'fas fa-briefcase',
     labelEn: 'Upwork',
     labelAr: 'Upwork',
     href: 'https://www.upwork.com/freelancers/~01f068ac7a77a08223',
-    descEn: 'Hire me on Upwork',
-    descAr: 'وظّفني على Upwork',
+    descEn: 'Freelance profile',
+    descAr: 'العمل الحر',
   },
   {
-    iconClass: 'fab fa-github',
     labelEn: 'GitHub',
     labelAr: 'GitHub',
     href: 'https://github.com/Tarek-Ragab-Abdelal',
@@ -37,8 +34,7 @@ const socialLinks = [
     descAr: 'مشاريع مفتوحة المصدر',
   },
   {
-    iconClass: 'fas fa-code-branch',
-    labelEn: 'This App\'s Source',
+    labelEn: 'Source code',
     labelAr: 'كود التطبيق',
     href: 'https://github.com/Tarek-Ragab-Abdelal/gold_ingots_calc',
     descEn: 'gold_ingots_calc on GitHub',
@@ -51,106 +47,63 @@ function AboutContent({ lang }: Readonly<{ lang: Language }>) {
 
   return (
     <>
-      {/* Developer Profile */}
-      <article className="info-article about-profile">
-        <div className="about-avatar">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://tarekragab.com/images/profile.jpg" alt="Tarek Ragab" />
-        </div>
-        <header className="info-article-header">
-          <h2>{ar ? 'طارق رجب' : 'Tarek Ragab'}</h2>
-          <p className="about-title">
-            {ar
-              ? 'مهندس برمجيات متكامل ومطور سحابي'
-              : 'Full-Stack Software Engineer & Cloud Developer'}
+      <section className="panel profile" aria-labelledby="profile-name">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="avatar" src="https://tarekragab.com/images/profile.jpg" alt="" width={72} height={72} />
+        <div>
+          <h2 id="profile-name" className="panel-title">{ar ? 'طارق رجب' : 'Tarek Ragab'}</h2>
+          <p className="profile-role">
+            {ar ? 'مهندس برمجيات ومطور سحابي' : 'Full-stack software engineer and cloud developer'}
           </p>
-        </header>
-        <p className="info-article-intro">
-          {ar
-            ? 'طارق رجب مهندس برمجيات بخبرة تزيد عن ٤ سنوات في بناء تطبيقات الويب عالية الأداء، وخطوط بيانات قابلة للتوسع، وحلول سحابية متكاملة. متخصص في .NET وReact وAzure، وأسلوبه يبدأ دائماً من الأثر التجاري وينتهي بأنظمة قابلة للصيانة وتجربة مستخدم مدروسة.'
-            : 'Tarek Ragab is a Full-Stack Software Engineer with 4+ years of experience building high-performance web applications, scalable data pipelines, and cloud solutions. Specializing in .NET, React, and Azure, his approach starts with business impact and ends with maintainable systems and purposeful UX.'}
-        </p>
-      </article>
+          <p className="prose-text">
+            {ar
+              ? 'طارق مهندس برمجيات بخبرة تزيد عن 4 سنوات في بناء تطبيقات الويب وخطوط البيانات والحلول السحابية، ويعمل أساساً على .NET وReact وAzure.'
+              : 'Tarek is a software engineer with more than 4 years of experience building web applications, data pipelines and cloud systems, mostly with .NET, React and Azure.'}
+          </p>
+        </div>
+      </section>
 
-      {/* About This App */}
-      <article className="info-article">
-        <header className="info-article-header">
-          <h2>{ar ? 'عن حاسبة الذهب' : 'About the Gold Calculator'}</h2>
-        </header>
-        <p>
+      <section className="panel prose" aria-labelledby="app-title">
+        <h2 id="app-title" className="panel-title">{ar ? 'عن الحاسبة' : 'About the calculator'}</h2>
+        <p className="prose-text">
           {ar
-            ? 'حاسبة الذهب أداة مجانية تتيح حساب أسعار الذهب اللحظية في مصر بدقة عالية. تدعم عيارات ١٨ و٢١ و٢٤، والسبائك بأوزان مختلفة، وتحويل المبالغ المالية إلى ذهب والعكس. صُممت أولاً للهاتف المحمول مع دعم كامل للغتين العربية والإنجليزية.'
-            : 'The Gold Calculator is a free tool providing accurate live gold price calculations for the Egyptian market. It supports 18K, 21K, and 24K gold, various ingot sizes, and both gold-to-money and money-to-gold conversions. Designed mobile-first with full Arabic and English support.'}
+            ? 'أداة مجانية لحساب قيمة الذهب بأسعار اليوم في مصر. تدعم عيارات 18 و21 و24 والسبائك بأوزانها المختلفة، وتحوّل المبالغ إلى ذهب والعكس.'
+            : 'A free tool for pricing gold at today’s rate in Egypt. It covers 18K, 21K and 24K gold and ingots of every common size, and converts cash to gold and back.'}
         </p>
-        <ul className="about-features">
-          <li>
-            - {ar ? 'أسعار لحظية من مصادر متعددة' : 'Live prices from multiple market sources'}
-          </li>
-          <li>
-            - {ar ? 'دعم كامل للغة العربية (RTL)' : 'Full Arabic language & RTL support'}
-          </li>
-          <li>
-            - {ar ? 'حساب الرسوم التلقائي لكل نوع ذهب' : 'Automatic fee calculation per gold type'}
-          </li>
-          <li>
-            - {ar ? 'حفظ الحسابات محلياً بدون إنشاء حساب' : 'Local history saving — no account needed'}
-          </li>
-          <li>
-            - {ar ? 'تصميم استجابي يعمل على جميع الأجهزة' : 'Responsive design — works on all devices'}
-          </li>
-          <li>
-            - {ar ? 'مفتوح المصدر على GitHub' : 'Open-source on GitHub'}
-          </li>
+        <ul className="facts">
+          <li>{ar ? 'أسعار لحظية من أكثر من مصدر' : 'Live prices from more than one source'}</li>
+          <li>{ar ? 'المصنعية محسوبة لكل عيار وكمية' : 'Workmanship fees worked out per karat and quantity'}</li>
+          <li>{ar ? 'السجل محفوظ على جهازك فقط، بدون حساب' : 'History stays on your device, no account needed'}</li>
+          <li>{ar ? 'بالعربية والإنجليزية' : 'In Arabic and English'}</li>
+          <li>{ar ? 'مفتوح المصدر على GitHub' : 'Open source on GitHub'}</li>
         </ul>
-      </article>
+      </section>
 
-      {/* Social Links */}
-      <article className="info-article">
-        <header className="info-article-header">
-          <h2>{ar ? 'تواصل معي' : 'Connect with Me'}</h2>
-        </header>
-        <div className="social-links-grid">
-          {socialLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="social-card"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={ar ? link.labelAr : link.labelEn}
-            >
-              <i className={link.iconClass} aria-hidden="true" />
-              <div>
-                <strong>{ar ? link.labelAr : link.labelEn}</strong>
-                <span>{ar ? link.descAr : link.descEn}</span>
-              </div>
-            </a>
+      <section className="panel prose" aria-labelledby="links-title">
+        <h2 id="links-title" className="panel-title">{ar ? 'روابط' : 'Links'}</h2>
+        <ul className="link-list">
+          {socialLinks.map(link => (
+            <li key={link.href}>
+              <a href={link.href} target="_blank" rel="noopener noreferrer" className="link-row">
+                <span className="link-row-label">{ar ? link.labelAr : link.labelEn}</span>
+                <span className="link-row-desc">{ar ? link.descAr : link.descEn}</span>
+                <Icon name="external" size={14} />
+              </a>
+            </li>
           ))}
-        </div>
-      </article>
+        </ul>
+      </section>
 
-      {/* CTA */}
-      <article className="info-article info-article-cta">
-        <div className="cta-content">
-          <h2>{ar ? 'جرّب الحاسبة الآن' : 'Try the Calculator'}</h2>
-          <p>
-            {ar
-              ? 'احسب قيمة ذهبك أو خطّط لمدخراتك بسهولة مع أسعار لحظية دقيقة.'
-              : 'Calculate your gold\'s value or plan your savings with accurate live prices.'}
-          </p>
-          <a href="/" className="cta-btn">
-            <i className="fas fa-calculator" aria-hidden="true" />
-            {ar ? 'افتح الحاسبة' : 'Open Calculator'}
-          </a>
-        </div>
-      </article>
+      <div className="page-cta">
+        <a href="/" className="btn btn-primary">{ar ? 'افتح الحاسبة' : 'Open the calculator'}</a>
+      </div>
     </>
   );
 }
 
 export default function AboutClient() {
   return (
-    <InfoPageLayout titleEn="About the Developer" titleAr="عن المطور">
+    <InfoPageLayout titleEn="About" titleAr="عن المطور" current="about">
       {(lang) => <AboutContent lang={lang} />}
     </InfoPageLayout>
   );

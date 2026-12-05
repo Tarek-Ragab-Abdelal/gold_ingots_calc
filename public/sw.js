@@ -1,10 +1,9 @@
 // Service Worker for BTC Gold Calculator PWA
-const CACHE_NAME = 'btc-gold-calc-v2';
+const CACHE_NAME = 'btc-gold-calc-v3';
 const urlsToCache = [
   '/',
-  '/btc-logo.png',
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
-  'https://fonts.googleapis.com/css2?family=Cairo:wght@200;300;400;500;600;700;800&display=swap'
+  '/logo.png',
+  'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap'
 ];
 
 // Install event - cache resources
