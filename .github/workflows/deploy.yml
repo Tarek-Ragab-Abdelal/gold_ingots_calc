@@ -32,6 +32,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Test pricing logic
+        run: npm test
+
       - name: Build Next.js static export
         run: npm run build
 

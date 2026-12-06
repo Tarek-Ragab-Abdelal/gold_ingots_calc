@@ -6,8 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test .test-dist/tests/"
   },
   "dependencies": {
     "next": "^15.5.12",
@@ -29,7 +29,7 @@
     "Arabic",
     "PWA"
   ],
-  "author": "Gold Calculator Team",
+  "author": "Tarek Ragab",
   "license": "MIT",
   "repository": {
     "type": "git",

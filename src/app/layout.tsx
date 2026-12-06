@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: '/logo.png',
-    apple: '/logo.png',
+    apple: '/icons/apple-touch-icon.png',
     shortcut: '/logo.png',
   },
   robots: {
@@ -67,7 +67,7 @@ export const viewport: Viewport = {
 
 // Inline script that runs before React hydration to apply the correct language
 // direction immediately, preventing a flash of wrong layout for Arabic users.
-// Logic mirrors StorageManager.getLanguage(): saved preference wins, then
+// Logic mirrors storage.getLanguage(): saved preference wins, then
 // navigator.languages / navigator.language are used as fallback.
 const langDetectScript = `
 (function () {

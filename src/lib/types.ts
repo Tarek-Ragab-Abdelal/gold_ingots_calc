@@ -1,260 +1,124 @@
-// TypeScript interfaces and types for the Gold Calculator App
+// Shared types for the gold calculator.
 
 export type Language = 'en' | 'ar';
 export type Theme = 'light' | 'dark';
 export type CalculationType = 'goldToMoney' | 'moneyToGold';
-export type PreferenceType = 'pieces' | 'grams';
-export type RoundingType = 'none' | '0.01' | '1';
+export type BuyMode = 'pieces' | 'grams';
 export type ToastType = 'info' | 'success' | 'warning' | 'error';
 export type GoldKarat = '18k' | '21k' | '24k';
-export type ApiSource = 'banklive' | 'btc' | 'metals-api' | 'gold-api' | 'fallback';
 
-// Gold product interface with karat-based structure
+/**
+ * A priced product.
+ * - 'gram' products (21K, 24K, 18K) are priced per gram, before workmanship.
+ * - 'piece' products (gold pound, ingots, ounce) are priced per piece, workmanship included.
+ */
 export interface GoldProduct {
   id: string;
+  /** English name, also the translation key. */
   name: string;
-  formatted_name: string;
   karat: GoldKarat;
-  ask: number; // Buy price (what you pay)
-  bid: number; // Sell price (what you get)
-  weight_grams?: number;
+  kind: 'gram' | 'piece';
+  /** Grams per unit: 1 for gram products, the piece weight otherwise. */
+  weight: number;
+  /** What you pay per unit. */
+  ask: number;
+  /** What the dealer pays you per unit. */
+  bid: number;
+  /** Worked out by the app, not quoted by the dealer. */
+  estimated?: boolean;
 }
 
-// 21k Gold product configurations
-export interface Gold21kProduct {
-  name: string;
-  weight_grams: number;
-  fee_per_gram: number;
-}
-
-// 24k Gold product configurations
-export interface Gold24kProduct {
-  weight_grams: number;
-  fee_per_gram: number;
-}
-
-// API response interfaces
-export interface BTCApiResponse {
-  success: boolean;
-  data: {
-    obj: {
-      table: GoldProduct[];
-      updated_date: string;
-      updated_time: string;
-    };
-  };
-}
-
-// API fetch result with source tracking
-export interface ApiResult {
+/** One set of prices and where they came from. */
+export interface PriceSnapshot {
   products: GoldProduct[];
-  source: ApiSource;
-  lastUpdated: { date: string; time: string };
-  isAccurate: boolean;
+  /** 'btc' is the dealer's live board; 'spot' is an estimate from the world gold price. */
+  source: 'btc' | 'spot';
+  /** When this app fetched them (ms since epoch). */
+  fetchedAt: number;
 }
 
-// Fallback API interfaces
-export interface MetalsApiResponse {
-  success: boolean;
-  timestamp: number;
-  base: string;
-  date: string;
-  rates: {
-    XAU: number; // Gold price per ounce
-    [key: string]: number;
-  };
+/** What the person typed. Kept as strings, like the inputs. */
+export interface FormState {
+  calcType: CalculationType;
+  productId: string;
+  pieces: string;
+  weight: string;
+  /** Workmanship per gram the person typed; empty means use the live estimate. */
+  fee: string;
+  budget: string;
+  buyMode: BuyMode;
 }
 
-export interface GoldApiIOResponse {
-  price: number;
-  currency: string;
-  unit: string;
-  timestamp: number;
+export type FieldName = 'product' | 'pieces' | 'weight' | 'fee' | 'budget';
+/** Field name to a translation key for the problem. */
+export type FieldErrors = Partial<Record<FieldName, string>>;
+
+/** How the workmanship per gram was chosen. */
+export interface FeeInfo {
+  perGram: number;
+  /** 'live': implied by a dealer piece price; 'custom': typed in; 'none': unknown. */
+  source: 'live' | 'custom' | 'none';
+  /** The piece the live figure was read from, e.g. "Gold Pound". */
+  basis?: string;
 }
 
-// Calculation result interfaces
 export interface GoldToMoneyResult {
   type: 'goldToMoney';
-  product: string;
-  buyPrice: number;
-  sellPrice: number;
-  quantity: number;
-  totalBuyValue: number;
-  totalSellValue: number;
-  feePercent: number;
-  buyFeeAmount: number;
-  sellFeeAmount: number;
-  finalBuyValue: number;
-  finalSellValue: number;
-  totalWeightG: number;
+  product: GoldProduct;
+  pieces: number;
+  weightPerPiece: number;
+  totalWeight: number;
+  /** Raw gold value at the dealer's buy price. */
+  goldValue: number;
+  workmanship: number;
+  buyTotal: number;
+  sellTotal: number;
+  fee?: FeeInfo;
+}
+
+export interface MixItem {
+  product: GoldProduct;
+  count: number;
+  cost: number;
 }
 
 export interface MoneyToGoldResult {
   type: 'moneyToGold';
-  product: string;
-  buyPrice: number;
-  sellPrice: number;
-  moneyAmount: number;
-  feePercent: number;
-  buyFeeAmount: number;
-  sellFeeAmount: number;
-  usableMoneyBuy: number;
-  buyWholePieces: number;
-  buyGramsObtained: number;
-  buyRemainder: number;
-  sellWholePieces: number;
-  sellGramsObtained: number;
-  sellRemainder: number;
-  rounding: RoundingType;
-  breakdown?: ProductBreakdown[];
-}
-
-// Product breakdown for optimal money-to-gold conversion
-export interface ProductBreakdown {
-  productName: string;
-  weight_grams: number;
-  quantity: number;
-  fee_per_gram: number;
-  total_cost: number;
-  remaining_money: number;
+  product: GoldProduct;
+  budget: number;
+  /** 'single': whole pieces of the chosen piece product; 'mix': best mix of pieces; 'grams': fractional grams. */
+  mode: 'single' | 'mix' | 'grams';
+  items: MixItem[];
+  grams: number;
+  pieces: number;
+  spent: number;
+  left: number;
+  workmanship: number;
+  fee?: FeeInfo;
+  /** What the dealer would pay back for it right away. */
+  sellBack: number;
+  /** Set when the budget can't buy even the cheapest piece. */
+  cheapest?: GoldProduct;
 }
 
 export type CalculationResult = GoldToMoneyResult | MoneyToGoldResult;
 
-// History item interface
 export interface HistoryItem {
   id: number;
   timestamp: string;
-  type: CalculationType;
-  product: string;
-  buyPrice: number;
-  sellPrice: number;
-  feePercent: number;
-  // Additional fields based on calculation type
-  quantity?: number;
-  moneyAmount?: number;
-  totalBuyValue?: number;
-  totalSellValue?: number;
-  finalBuyValue?: number;
-  finalSellValue?: number;
-  totalWeightG?: number;
-  buyWholePieces?: number;
-  buyGramsObtained?: number;
-  sellWholePieces?: number;
-  sellGramsObtained?: number;
-}
-
-// Translation interface
-export interface Translations {
-  [key: string]: string;
-}
-
-export interface LocalizationData {
-  en: Translations;
-  ar: Translations;
-}
-
-// App configuration interface
-export interface AppConfig {
-  language: Language;
-  theme: Theme;
-  apiKeys?: {
-    [key: string]: string;
-  };
-  preferences: {
-    defaultRounding: RoundingType;
-    maxHistoryItems: number;
-    refreshInterval: number;
-  };
-}
-
-// API service interface
-export interface ApiService {
-  fetchPrices(): Promise<GoldProduct[]>;
-  getLastUpdated(): { date: string; time: string } | null;
-}
-
-// Calculator input interface
-export interface CalculatorInput {
-  productId: string;
-  calcType: CalculationType;
+  form: FormState;
+  productName: string;
   karat: GoldKarat;
-  rounding: RoundingType;
-  quantity?: number;
-  moneyAmount?: number;
-  preferenceType?: PreferenceType;
-  weightPerPiece?: number;
-  feePercent?: number; // Optional - will be auto-calculated if not provided
-  custom18kFeePerGram?: number; // Custom fee per gram for 18k gold
+  /** The headline figure and its unit, as shown when it was saved. */
+  value: number;
+  unit: 'EGP' | 'g' | 'pieces';
+  /** Short description of the input, e.g. "1 × 8 g" or "100,000 EGP". */
+  detail: string;
 }
 
-// Storage service interface
-export interface StorageService {
-  getHistory(): HistoryItem[];
-  saveCalculation(calculation: CalculationResult): void;
-  clearHistory(): void;
-  getConfig(): AppConfig;
-  updateConfig(config: Partial<AppConfig>): void;
-}
-
-// UI Manager interface
-export interface UIManager {
-  applyTheme(theme: Theme): void;
-  applyLanguage(language: Language): void;
-  showLoading(show: boolean, message?: string): void;
-  showToast(message: string, type?: ToastType): void;
-  showModal(modal: HTMLElement): void;
-  closeModal(modal: HTMLElement): void;
-  updateMarketCards(products: GoldProduct[]): void;
-  updateProductSelect(products: GoldProduct[]): void;
-  displayResults(result: CalculationResult): void;
-}
-
-// Event handlers interface
-export interface EventHandlers {
-  onThemeToggle: () => void;
-  onLanguageToggle: () => void;
-  onRefreshPrices: () => void;
-  onCalculate: () => void;
-  onSaveCalculation: () => void;
-  onShowHistory: () => void;
-  onShare: () => void;
-}
-
-// Error types
 export class ApiError extends Error {
-  constructor(
-    message: string,
-    public source: string,
-    public statusCode?: number
-  ) {
+  constructor(message: string, public source: string, public statusCode?: number) {
     super(message);
     this.name = 'ApiError';
   }
 }
-
-export class CalculationError extends Error {
-  constructor(message: string, public field?: string) {
-    super(message);
-    this.name = 'CalculationError';
-  }
-}
-
-// Predefined gold product configurations
-export const GOLD_PRODUCTS_CONFIG = {
-  '21k': [
-    { name: 'Gold Pound', weight_grams: 8, fee_per_gram: 75 },
-    { name: 'Half Pound', weight_grams: 4, fee_per_gram: 80 },
-    { name: 'Quarter Pound', weight_grams: 2, fee_per_gram: 85 }
-  ] as Gold21kProduct[],
-  '24k': [
-    { weight_grams: 1, fee_per_gram: 185 },
-    { weight_grams: 2.5, fee_per_gram: 110 },
-    { weight_grams: 5, fee_per_gram: 85 },
-    { weight_grams: 10, fee_per_gram: 82 },
-    { weight_grams: 20, fee_per_gram: 80 },
-    { weight_grams: 31.1, fee_per_gram: 79 },
-    { weight_grams: 50, fee_per_gram: 77 },
-    { weight_grams: 100, fee_per_gram: 71 }
-  ] as Gold24kProduct[]
-} as const;

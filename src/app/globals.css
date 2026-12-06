@@ -192,7 +192,7 @@ button { cursor: pointer; }
 .btn-quiet:hover:not(:disabled) { background: var(--raised); color: var(--text); }
 
 .btn-sm {
-  height: 32px;
+  height: 40px;
   padding: 0 10px;
   gap: 6px;
   border-radius: 8px;
@@ -203,8 +203,8 @@ button { cursor: pointer; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -245,6 +245,7 @@ button { cursor: pointer; }
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   text-decoration: none;
   color: var(--text);
 }
@@ -373,6 +374,47 @@ button { cursor: pointer; }
 
 .board-title { font-size: 15px; font-weight: 500; }
 .board-sub { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.board-sub-stale { color: var(--warn); }
+.board-est {
+  margin-inline-start: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.board-more { margin-top: 4px; border-top: 1px solid var(--line); }
+.board-more summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--text-2);
+  cursor: pointer;
+  list-style: none;
+}
+.board-more summary::-webkit-details-marker { display: none; }
+.board-more summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-inline-start: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--fast) var(--ease);
+}
+.board-more[open] summary::after { transform: rotate(-135deg); }
+.board-more-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--raised);
+  font-size: 12px;
+  text-align: center;
+}
+.board-table-pieces tbody th,
+.board-table-pieces tbody td { padding-block: 10px; font-size: 14px; }
+.board-piece-name { color: var(--text-2); }
 
 .board-table {
   width: 100%;
@@ -386,6 +428,7 @@ button { cursor: pointer; }
   color: var(--muted);
   text-align: end;
 }
+.board-table thead th:first-child { text-align: start; }
 
 .board-table tbody th,
 .board-table tbody td {
@@ -485,7 +528,7 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
+  height: 40px;
   border-radius: var(--r-sm);
   font-size: 14px;
   font-weight: 500;
@@ -519,6 +562,7 @@ button { cursor: pointer; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
 .field label,
+.field-label,
 .field-legend {
   font-size: 13px;
   font-weight: 500;
@@ -529,7 +573,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 /* A floated legend stops being special and becomes an ordinary flex item */
 .field-legend { float: left; width: 100%; padding: 0; }
 
-.segmented-sm .segment { height: 36px; font-size: 14px; }
+.segmented-sm .segment { height: 40px; font-size: 14px; }
 
 .field input,
 .field select {
@@ -574,8 +618,33 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .field-row-pair { grid-template-columns: 1fr 1fr; gap: 12px; }
 
 .field-note { font-size: 12px; color: var(--muted); }
+.field-error { font-size: 12px; color: var(--negative); }
+.field-invalid input,
+.field-invalid select { border-color: var(--negative); }
 
-#custom18kFeeRow { animation: rise var(--enter) var(--ease); }
+/* A fixed value shown where an input would be, e.g. a coin's weight */
+.field-static {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fee-help {
+  margin-top: -8px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--raised);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+  animation: rise var(--enter) var(--ease);
+}
 
 .fee-row {
   display: flex;
@@ -597,8 +666,16 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 
 .help {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: -10px -6px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--muted);
-  cursor: help;
+  cursor: pointer;
   border-radius: 50%;
 }
 .help:hover { color: var(--text-2); }
@@ -606,8 +683,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .fee-value { font-size: 14px; color: var(--text); text-align: end; font-variant-numeric: tabular-nums; }
 
 .form-actions {
-  position: sticky;
-  bottom: 0;
+  position: relative;
   z-index: 5;
   display: grid;
   grid-template-columns: 1fr auto;
@@ -619,6 +695,11 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 }
 
 .form-actions .btn { height: 48px; }
+
+/* On screens tall enough to keep the fields in view, the buttons stay reachable */
+@media (min-height: 700px) {
+  .form-actions { position: sticky; bottom: 0; }
+}
 
 /* Soft edge so fields slide under the stuck bar instead of being cut off */
 .form-actions::before {
@@ -768,11 +849,27 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .history-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
+  gap: 4px;
   border-top: 1px solid var(--line);
 }
+
+.history-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+.history-open:hover .history-product { text-decoration: underline; text-underline-offset: 3px; }
+.history-main > span:last-child { display: grid; min-width: 0; }
+.history-kind { font-weight: 400; color: var(--muted); }
+.sheet-tools { display: flex; align-items: center; gap: 4px; }
+.sheet-hint { padding: 12px 0 4px; font-size: 13px; color: var(--muted); }
 
 .history-item:first-child { border-top: 0; }
 
@@ -838,8 +935,10 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 0 16px;
 }
+
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
 
 .footer-links a,
 .footer-credit a {
@@ -1047,4 +1146,40 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
   }
 
   .workspace-main { grid-column: 1; grid-row: 1; gap: 24px; }
+}
+
+/* --------------------------------------------------
+   Receipt parts
+   -------------------------------------------------- */
+.line-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.receipt-foot {
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line-2);
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.receipt-hero .line-total { border-top: 0; padding-top: 0; }
+.receipt-hero .line-total dd { font-size: 28px; }
+.receipt-summary { margin-top: 8px; }
+
+.receipt-empty {
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--raised);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.receipt-hero { padding-top: 16px; border-top: 1px dashed var(--line-2); }
+@media (min-width: 640px) {
+  .receipt-foot { margin-top: 20px; }
 }

@@ -35,6 +35,7 @@
     ".next/types/**/*.ts"
   ],
   "exclude": [
+    ".test-dist",
     "node_modules",
     "js/"
   ]
