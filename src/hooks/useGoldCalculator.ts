@@ -64,6 +64,11 @@ export function useGoldCalculator() {
   const locRef = useRef(new LocalizationService(language));
   const apiRef = useRef<GoldApiService | null>(null);
 
+  // Keep the formatter in step with the language during render, so nothing
+  // is ever formatted with the previous language.
+  if (locRef.current.getCurrentLanguage() !== language) {
+    locRef.current.setLanguage(language);
+  }
   const loc = locRef.current;
 
   // ── helpers ────────────────────────────────────────────────
@@ -213,13 +218,13 @@ export function useGoldCalculator() {
     try {
       setResult(calculator.calculate(input as Parameters<typeof calculator.calculate>[0], goldPrices));
     } catch (err) {
-      const msg = err instanceof CalculationError ? loc.translate(err.message) : 'Calculation failed';
+      const msg = err instanceof CalculationError ? loc.translate(err.message) : loc.translate('Calculation failed');
       showToast(msg, 'error');
     }
   };
 
   const saveResult = () => {
-    if (!result) { showToast('No calculation to save', 'warning'); return; }
+    if (!result) { showToast(loc.translate('No calculation to save'), 'warning'); return; }
     storage.saveCalculation(result);
     showToast(loc.translate('Calculation saved'), 'success');
   };
@@ -232,11 +237,11 @@ export function useGoldCalculator() {
   const copyResult = () => {
     if (!result) return;
     const text = result.type === 'goldToMoney'
-      ? `${result.product}: Buy ${loc.formatPrice(result.finalBuyValue)} / Sell ${loc.formatPrice(result.finalSellValue)}`
-      : `${result.product}: ${result.buyGramsObtained.toFixed(3)} g for ${loc.formatPrice(result.moneyAmount)}`;
+      ? `${loc.translate(result.product)}: ${loc.translate('Final Cost')} ${loc.formatPrice(result.finalBuyValue)} / ${loc.translate('Final Amount')} ${loc.formatPrice(result.finalSellValue)}`
+      : `${loc.translate(result.product)}: ${loc.formatNumber(result.buyGramsObtained, 3)} ${loc.translate('g')} / ${loc.formatPrice(result.moneyAmount)}`;
     navigator.clipboard?.writeText(text).then(
       () => showToast(loc.translate('Copied'), 'success'),
-      () => showToast('Copy failed', 'error'),
+      () => showToast(loc.translate('Copy failed'), 'error'),
     );
   };
 
@@ -260,30 +265,28 @@ export function useGoldCalculator() {
                 : null;
     if (!karat) return '--';
 
+    const perGram = (n: number) => `${loc.formatNumber(n, 0)} ${loc.translate('EGP')} ${loc.translate('per gram')}`;
     const qty = calcType === 'goldToMoney'
       ? parseFloat(quantity) || 1
       : parseFloat(moneyAmount) || 1;
 
     if (karat === '21k') {
-      if (qty >= 8) return '75 EGP/gram';
-      if (qty >= 4) return '80 EGP/gram';
-      return '85 EGP/gram';
+      if (qty >= 8) return perGram(75);
+      if (qty >= 4) return perGram(80);
+      return perGram(85);
     }
     if (karat === '24k') {
-      if (qty >= 100)  return '71 EGP/gram';
-      if (qty >= 50)   return '77 EGP/gram';
-      if (qty >= 31.1) return '79 EGP/gram';
-      if (qty >= 20)   return '80 EGP/gram';
-      if (qty >= 10)   return '82 EGP/gram';
-      if (qty >= 5)    return '85 EGP/gram';
-      if (qty >= 2.5)  return '110 EGP/gram';
-      return '185 EGP/gram';
+      if (qty >= 100)  return perGram(71);
+      if (qty >= 50)   return perGram(77);
+      if (qty >= 31.1) return perGram(79);
+      if (qty >= 20)   return perGram(80);
+      if (qty >= 10)   return perGram(82);
+      if (qty >= 5)    return perGram(85);
+      if (qty >= 2.5)  return perGram(110);
+      return perGram(185);
     }
-    if (karat === '18k') {
-      const cf = parseFloat(custom18kFee);
-      return cf > 0 ? `${cf} EGP/gram` : '2% of value (or enter custom fee below)';
-    }
-    return '--';
+    const cf = parseFloat(custom18kFee);
+    return cf > 0 ? perGram(cf) : loc.translate('2% of value');
   };
 
   return {

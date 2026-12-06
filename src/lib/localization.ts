@@ -33,22 +33,22 @@ export class LocalizationService {
       "pieces": "pieces",
       "Product": "Product",
       "Quantity": "Quantity",
-      "Unit Price": "Unit Price",
-      "Total Value": "Total Value",
-      "Money Amount": "Money Amount",
-      "You Can Get": "You Can Get",
-      "Remaining Amount": "Remaining Amount",
+      "Unit Price": "Unit price",
+      "Total Value": "Total value",
+      "Money Amount": "Budget",
+      "You Can Get": "You can get",
+      "Remaining Amount": "Left over",
       "Gold to Money": "Gold to Money",
       "Money to Gold": "Money to Gold",
-      "Buy (You pay)": "Buy (You pay)",
-      "Sell (You get)": "Sell (You get)",
-      "Weight total": "Weight total",
-      "Fee": "Fee",
-      "Final Cost": "Final Cost",
-      "Final Amount": "Final Amount",
-      "Gold Equivalent": "Gold Equivalent",
+      "Buy (You pay)": "Buy, you pay",
+      "Sell (You get)": "Sell, you get",
+      "Weight total": "Total weight",
+      "Fee": "Workmanship",
+      "Final Cost": "Final cost",
+      "Final Amount": "Final amount",
+      "Gold Equivalent": "Gold equivalent",
       "No history yet": "No history yet",
-      "Final Value": "Final Value",
+      "Final Value": "Final value",
       "Link copied": "Link copied",
       "Calculation copied": "Calculation copied",
       "Copied": "Copied",
@@ -61,11 +61,11 @@ export class LocalizationService {
       "Price Warning": "Price Warning",
       "Prices may not be accurate": "Prices may not be accurate",
       "Using fallback price source": "Using fallback price source",
-      "Fallback API Warning": "⚠️ Using backup price source - prices may not be current",
+      "Fallback API Warning": "Using a backup price source, so prices may be a few minutes old",
       "Auto Fee": "Auto Fee",
       "Fee automatically calculated": "Fee automatically calculated based on gold type",
       "Product Breakdown": "Product Breakdown",
-      "Optimal Purchase": "Optimal Purchase Breakdown",
+      "Optimal Purchase": "Best mix of pieces",
       "Gold Pound (8g)": "Gold Pound (8g)",
       "Half Pound (4g)": "Half Pound (4g)", 
       "Quarter Pound (2g)": "Quarter Pound (2g)",
@@ -93,18 +93,31 @@ export class LocalizationService {
       "Calculation Results": "Calculation Results",
       "Copy": "Copy",
       "Enter quantity": "Enter quantity",
-      "Enter amount": "Enter amount"
+      "Enter amount": "Enter amount",
+      "Weight": "Weight",
+      "Fee/g": "Fee/g",
+      "Cost": "Cost",
+      "Remaining Money": "Money left",
+      "No calculation to save": "Calculate first, then save",
+      "Copy failed": "Could not copy",
+      "Calculation failed": "Calculation failed",
+      "Validation error": "Check the values you entered",
+      "Optional": "Optional",
+      "g": "g",
+      "EGP": "EGP",
+      "per gram": "per gram",
+      "2% of value": "2% of value"
     },
     ar: {
-      "5 Gram Ingot": "سبيكة ٥ جرام",
-      "10 Gram Ingot": "سبيكة ١٠ جرام",
-      "20 Gram Ingot": "سبيكة ٢٠ جرام",
+      "5 Gram Ingot": "سبيكة 5 جرام",
+      "10 Gram Ingot": "سبيكة 10 جرام",
+      "20 Gram Ingot": "سبيكة 20 جرام",
       "Gold Ounce": "أونصة الذهب",
-      "50 Gram Ingot": "سبيكة ٥٠ جرام",
-      "100 Gram Ingot": "سبيكة ١٠٠ جرام",
+      "50 Gram Ingot": "سبيكة 50 جرام",
+      "100 Gram Ingot": "سبيكة 100 جرام",
       "Gold Pound": "الجنيه الذهب",
-      "21K/ Gold": "ذهب عيار ٢١",
-      "24K/ Gold": "ذهب عيار ٢٤",
+      "21K/ Gold": "ذهب عيار 21",
+      "24K/ Gold": "ذهب عيار 24",
       "Loading prices...": "جاري تحميل الأسعار...",
       "Fetching latest prices...": "جاري جلب أحدث الأسعار...",
       "Please wait...": "يرجى الانتظار...",
@@ -129,10 +142,10 @@ export class LocalizationService {
       "Remaining Amount": "المبلغ المتبقي",
       "Gold to Money": "الذهب إلى نقود",
       "Money to Gold": "النقود إلى ذهب",
-      "Buy (You pay)": "سعر الشراء (أنت تدفع)",
-      "Sell (You get)": "سعر البيع (تحصل عليه)",
+      "Buy (You pay)": "شراء، تدفع",
+      "Sell (You get)": "بيع، تحصل على",
       "Weight total": "إجمالي الوزن",
-      "Fee": "رسوم",
+      "Fee": "المصنعية",
       "Final Cost": "التكلفة النهائية",
       "Final Amount": "المبلغ النهائي",
       "Gold Equivalent": "المعادل الذهبي",
@@ -143,23 +156,23 @@ export class LocalizationService {
       "Copied": "تم النسخ",
       "BTC Gold Calculator": "حاسبة الذهب BTC",
       "Quick gold value & conversion — Egypt (EGP)": "حاسب الذهب السريع — مصر (ج.م)",
-      "18K Gold": "ذهب ١٨ قيراط",
-      "21K Gold": "ذهب ٢١ قيراط",
-      "24K Gold": "ذهب ٢٤ قيراط",
+      "18K Gold": "ذهب عيار 18",
+      "21K Gold": "ذهب عيار 21",
+      "24K Gold": "ذهب عيار 24",
       "EGP / g": "ج.م / جرام",
       "Price Warning": "تحذير السعر",
       "Prices may not be accurate": "الأسعار قد لا تكون دقيقة",
       "Using fallback price source": "استخدام مصدر أسعار احتياطي",
-      "Fallback API Warning": "⚠️ استخدام مصدر أسعار احتياطي - الأسعار قد لا تكون محدثة",
+      "Fallback API Warning": "نستخدم مصدر أسعار احتياطي، وقد تكون الأسعار متأخرة قليلاً",
       "Auto Fee": "رسوم تلقائية",
       "Fee automatically calculated": "الرسوم محسوبة تلقائياً حسب نوع الذهب",
       "Product Breakdown": "تفصيل المنتجات",
-      "Optimal Purchase": "تفصيل الشراء الأمثل",
-      "Gold Pound (8g)": "جنيه ذهب (٨ جرام)",
-      "Half Pound (4g)": "نصف جنيه (٤ جرام)",
-      "Quarter Pound (2g)": "ربع جنيه (٢ جرام)",
+      "Optimal Purchase": "أفضل توزيع للقطع",
+      "Gold Pound (8g)": "جنيه ذهب (8 جرام)",
+      "Half Pound (4g)": "نصف جنيه (4 جرام)",
+      "Quarter Pound (2g)": "ربع جنيه (2 جرام)",
       "Refresh Prices": "تحديث الأسعار",
-      "History": "التاريخ",
+      "History": "السجل",
       "Share": "مشاركة",
       "Gold Savings Calculator": "حاسبة مدخرات الذهب",
       "Select Product": "اختر المنتج",
@@ -182,7 +195,20 @@ export class LocalizationService {
       "Calculation Results": "نتائج الحساب",
       "Copy": "نسخ",
       "Enter quantity": "أدخل الكمية",
-      "Enter amount": "أدخل المبلغ"
+      "Enter amount": "أدخل المبلغ",
+      "Weight": "الوزن",
+      "Fee/g": "رسوم/جرام",
+      "Cost": "التكلفة",
+      "Remaining Money": "المتبقي",
+      "No calculation to save": "احسب أولاً ثم احفظ",
+      "Copy failed": "تعذّر النسخ",
+      "Calculation failed": "تعذّر الحساب",
+      "Validation error": "راجع القيم المدخلة",
+      "Optional": "اختياري",
+      "g": "جم",
+      "EGP": "ج.م",
+      "per gram": "للجرام",
+      "2% of value": "2% من القيمة"
     }
   };
 
@@ -211,19 +237,26 @@ export class LocalizationService {
     return translations[key] || key;
   }
 
+  /** Grouped number with Western digits in both languages, e.g. 5,906.10 */
+  formatAmount(num: number, digits: number = 2): string {
+    if (Number.isNaN(num)) return '--';
+    return this.numberFormatter
+      ? this.numberFormatter.format(num)
+      : num.toFixed(digits);
+  }
+
+  /** Money with its unit after the figure, e.g. 5,906.10 EGP or 5,906.10 ج.م */
   formatPrice(price: number): string {
     if (Number.isNaN(price)) return '--';
-    return this.numberFormatter 
-      ? this.numberFormatter.format(price) 
-      : `${price.toFixed(2)} EGP`;
+    return `${this.formatAmount(price)} ${this.translate('EGP')}`;
   }
 
   formatNumber(num: number, digits: number = 2): string {
     if (Number.isNaN(num)) return '--';
-    const formatted = Number(num).toFixed(digits);
-    return this.currentLanguage === 'ar' 
-      ? this.toArabicNumerals(formatted) 
-      : formatted;
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(num);
   }
 
   isRTL(): boolean {
@@ -231,18 +264,11 @@ export class LocalizationService {
   }
 
   private updateNumberFormatter(): void {
-    const locale = this.currentLanguage === 'ar' ? 'ar-EG' : 'en-EG';
-    this.numberFormatter = new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: 'EGP',
+    // One digit system everywhere: Western digits, also in Arabic.
+    this.numberFormatter = new Intl.NumberFormat('en-US', {
       minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     });
-  }
-
-  private toArabicNumerals(num: string): string {
-    if (this.currentLanguage !== 'ar') return num;
-    const arabicNumerals = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-    return num.replaceAll(/\d/g, (d: string) => arabicNumerals[Number.parseInt(d, 10)]);
   }
 
   // Get all available translations for a specific key (useful for debugging)

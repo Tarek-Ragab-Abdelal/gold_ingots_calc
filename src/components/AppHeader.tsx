@@ -1,87 +1,61 @@
-import type { GoldProduct, Language, Theme } from '@/lib/types';
-import type { LocalizationService } from '@/lib/localization';
-import PriceCards from './PriceCards';
+import type { Language, Theme } from '@/lib/types';
+import { Icon } from './ui';
 
 interface Props {
   language: Language;
   theme: Theme;
-  goldPrices: GoldProduct[];
-  exchangeRate: number | null;
-  showApiWarning: boolean;
-  isFetchingFresh: boolean;
-  loc: LocalizationService;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
-  onRefreshExchangeRate: () => void;
+  /** Which nav link is the current page, if any. */
+  current?: 'guide' | 'about';
 }
 
 export default function AppHeader({
   language,
   theme,
-  goldPrices,
-  exchangeRate,
-  showApiWarning,
-  isFetchingFresh,
-  loc,
   onToggleLanguage,
   onToggleTheme,
-  onRefreshExchangeRate,
+  current,
 }: Readonly<Props>) {
   const ar = language === 'ar';
 
   return (
-    <header className="app-header">
-      {/* Title row */}
-      <div className="title-row">
-        <div className="title-left">
-          <h1>{ar ? 'حاسبة الذهب BTC' : 'BTC Gold Calculator'}</h1>
-          <p className="subtitle">
-            {ar ? 'أسعار الذهب اللحظية — مصر (ج.م)' : 'Real-time gold prices — Egypt (EGP)'}
-          </p>
-        </div>
+    <header className="topbar">
+      <div className="topbar-inner">
+        <a href="/" className="brand" aria-label={ar ? 'حاسبة الذهب BTC، الرئيسية' : 'BTC Gold Calculator, home'}>
+          <span className="brand-mark" aria-hidden="true" />
+          <span className="brand-name">{ar ? 'حاسبة الذهب' : 'BTC Gold'}</span>
+        </a>
 
-        <nav className="header-nav" aria-label={ar ? 'روابط التنقل' : 'Navigation links'}>
-          <a href="/guide" className="nav-link" title={ar ? 'دليل الاستخدام' : 'How to use'}>
-            <i className="fas fa-book-open" aria-hidden="true" />
-            <span className="nav-link-text">{ar ? 'الدليل' : 'Guide'}</span>
+        <nav className="topbar-nav" aria-label={ar ? 'روابط التنقل' : 'Main'}>
+          <a href="/guide" className="nav-link" aria-current={current === 'guide' ? 'page' : undefined}>
+            {ar ? 'الدليل' : 'Guide'}
           </a>
-          <a href="/about" className="nav-link" title={ar ? 'عن المطور' : 'About the developer'}>
-            <i className="fas fa-user-circle" aria-hidden="true" />
-            <span className="nav-link-text">{ar ? 'عن المطور' : 'About'}</span>
+          <a href="/about" className="nav-link" aria-current={current === 'about' ? 'page' : undefined}>
+            {ar ? 'عن المطور' : 'About'}
           </a>
         </nav>
 
-        <div className="title-actions">
+        <div className="topbar-actions">
           <button
-            className="icon-btn"
+            type="button"
+            className="icon-btn lang-btn"
             onClick={onToggleLanguage}
-            title={ar ? 'تغيير اللغة' : 'Toggle Language'}
-            aria-label="Toggle language"
+            aria-label={ar ? 'Switch to English' : 'التبديل إلى العربية'}
+            title={ar ? 'English' : 'العربية'}
           >
-            <i className="fas fa-language" />
+            <span lang={ar ? 'en' : 'ar'}>{ar ? 'EN' : 'ع'}</span>
           </button>
           <button
+            type="button"
             className="icon-btn"
             onClick={onToggleTheme}
+            aria-label={ar ? 'تغيير المظهر' : 'Toggle theme'}
             title={ar ? 'تغيير المظهر' : 'Toggle theme'}
-            aria-label="Toggle theme"
           >
-            <i className={`fas ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`} />
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
         </div>
-      </div>
-
-      {/* Price cards — hidden on desktop (shown in right panel instead) */}
-      <div className="header-prices">
-        <PriceCards
-          language={language}
-          goldPrices={goldPrices}
-          exchangeRate={exchangeRate}
-          showApiWarning={showApiWarning}
-          isFetchingFresh={isFetchingFresh}
-          loc={loc}
-          onRefreshExchangeRate={onRefreshExchangeRate}
-        />
       </div>
     </header>
   );
