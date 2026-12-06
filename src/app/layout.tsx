@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'BTC Gold Calculator | حاسبة الذهب - أسعار الذهب في مصر',
+  title: 'Gold Calculator | حاسبة الذهب - أسعار الذهب في مصر',
   description: 'احسب أسعار الذهب في مصر بدقة. حاسبة الذهب الاحترافية بأسعار لحظية لعيار 21 و18 و24. Calculate live gold prices in Egypt with Arabic and English support.',
   keywords: [
     'gold calculator', 'حاسبة الذهب', 'أسعار الذهب', 'gold prices Egypt',
@@ -15,27 +15,27 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   openGraph: {
-    title: 'BTC Gold Calculator | حاسبة الذهب',
+    title: 'Gold Calculator | حاسبة الذهب',
     description: 'احسب أسعار الذهب في مصر بدقة. Calculate live gold prices in Egypt with Arabic and English support.',
     url: 'https://gold.tarekragab.com/',
-    siteName: 'BTC Gold Calculator',
+    siteName: 'Gold Calculator',
     locale: 'ar_EG',
     alternateLocale: 'en_US',
     type: 'website',
     images: [
       {
-        url: '/logo.png',
-        width: 512,
-        height: 512,
-        alt: 'BTC Gold Calculator',
+        url: '/og.png',
+        width: 600,
+        height: 600,
+        alt: 'Gold Calculator',
       },
     ],
   },
   twitter: {
     card: 'summary',
-    title: 'BTC Gold Calculator | حاسبة الذهب',
+    title: 'Gold Calculator | حاسبة الذهب',
     description: 'احسب أسعار الذهب في مصر بدقة. Calculate live gold prices in Egypt.',
-    images: ['/logo.png'],
+    images: ['/og.png'],
   },
   appleWebApp: {
     capable: true,
@@ -43,9 +43,13 @@ export const metadata: Metadata = {
     title: 'Gold Calc',
   },
   icons: {
-    icon: '/logo.png',
-    apple: '/icons/apple-touch-icon.png',
-    shortcut: '/logo.png',
+    icon: [
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { url: '/icons/favicon-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/icons/logo-192.png', type: 'image/png', sizes: '192x192' },
+    ],
+    apple: '/icons/apple-icon.png',
+    shortcut: '/favicon.ico',
   },
   robots: {
     index: true,

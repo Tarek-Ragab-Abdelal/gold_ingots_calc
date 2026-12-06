@@ -22,9 +22,9 @@ export default function AppHeader({
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <a href="/" className="brand" aria-label={ar ? 'حاسبة الذهب BTC، الرئيسية' : 'BTC Gold Calculator, home'}>
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">{ar ? 'حاسبة الذهب' : 'BTC Gold'}</span>
+        <a href="/" className="brand" aria-label={ar ? 'حاسبة الذهب، الرئيسية' : 'Gold Calculator, home'}>
+          <img className="brand-mark" src="/icons/logo-96.png" width={32} height={32} alt="" aria-hidden="true" />
+          <span className="brand-name">{ar ? 'حاسبة الذهب' : 'Gold Calculator'}</span>
         </a>
 
         <nav className="topbar-nav" aria-label={ar ? 'روابط التنقل' : 'Main'}>
