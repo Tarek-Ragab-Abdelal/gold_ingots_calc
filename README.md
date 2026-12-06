@@ -63,7 +63,7 @@ src/
     localization.ts        # Translations and number formatting
     storage.ts             # localStorage read/write
 public/
-  icon.svg               # App icon (SVG, used for favicon and PWA)
+  favicon.ico, icons/    # TR logo: favicon, header mark, PWA and Apple icons
   manifest.json          # Web app manifest
 ```
 

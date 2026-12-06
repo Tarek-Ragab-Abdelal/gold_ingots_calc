@@ -134,8 +134,8 @@ function GuideContent({ lang }: Readonly<{ lang: Language }>) {
     <>
       <p className="page-lede">
         {ar
-          ? 'حاسبة الذهب BTC أداة مجانية لحساب قيمة الذهب بأسعار اليوم في مصر، سواء كنت تقيّم ذهباً تملكه أو تخطط لشراء سبائك.'
-          : 'BTC Gold Calculator is a free tool for pricing gold at today’s rate in Egypt, whether you are valuing gold you own or planning to buy ingots.'}
+          ? 'حاسبة الذهب أداة مجانية لحساب قيمة الذهب بأسعار اليوم في مصر، سواء كنت تقيّم ذهباً تملكه أو تخطط لشراء سبائك.'
+          : 'Gold Calculator is a free tool for pricing gold at today’s rate in Egypt, whether you are valuing gold you own or planning to buy ingots.'}
       </p>
 
       <section className="panel prose" aria-labelledby="steps-title">

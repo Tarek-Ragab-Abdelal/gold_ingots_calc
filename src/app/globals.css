@@ -1,5 +1,5 @@
 /* =====================================================
-   BTC Gold Calculator
+   Gold Calculator
    Direction: exact, sober, a little warm. A goldsmith's
    counter: quiet near-neutral surfaces, gold only where it
    means something, figures set like a price board.
@@ -250,12 +250,12 @@ button { cursor: pointer; }
   color: var(--text);
 }
 
-/* Flat ingot glyph */
+/* TR ingot coin */
 .brand-mark {
-  width: 20px;
-  height: 12px;
-  background: var(--accent);
-  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: block;
 }
 
 .brand-name { font-size: 16px; font-weight: 600; white-space: nowrap; }
