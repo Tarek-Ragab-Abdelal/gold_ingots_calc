@@ -31,6 +31,11 @@ export default function ResultCard({ result, language, loc, onCopy }: Readonly<P
   const grams = (n: number, d = 2) => ({ value: loc.formatNumber(n, d), unit: t('g') });
   const pieces = (n: number) => ({ value: loc.formatNumber(n, 0), unit: t('pieces') });
   const asText = (p: { value: string; unit: string }) => `${p.value} ${p.unit}`;
+  const itemName = (name: string) => {
+    const bar = /^(\d+(?:\.\d+)?)g Gold Bar$/.exec(name);
+    if (!bar) return t(name);
+    return ar ? `سبيكة ${bar[1]} جم` : `${bar[1]} g bar`;
+  };
   const karat = karatOf(result.product);
   const fee = result.feePercent > 0
     ? `${t('Fee')} (${loc.formatNumber(result.feePercent, result.feePercent % 1 ? 2 : 0)}%)`
@@ -97,7 +102,9 @@ export default function ResultCard({ result, language, loc, onCopy }: Readonly<P
                 {result.buyWholePieces > 0 && (
                   <Line label={t('Weight total')} {...grams(result.buyGramsObtained)} />
                 )}
-                <Line label={t('Remaining Amount')} {...money(result.buyRemainder)} />
+                {result.buyRemainder > 0.005 && (
+                  <Line label={t('Remaining Amount')} {...money(result.buyRemainder)} />
+                )}
                 <Line
                   label={t('You Can Get')}
                   {...(result.buyWholePieces > 0 ? pieces(result.buyWholePieces) : grams(result.buyGramsObtained, 3))}
@@ -112,7 +119,9 @@ export default function ResultCard({ result, language, loc, onCopy }: Readonly<P
                 {result.sellWholePieces > 0 && (
                   <Line label={t('Weight total')} {...grams(result.sellGramsObtained)} />
                 )}
-                <Line label={t('Remaining Amount')} {...money(result.sellRemainder)} />
+                {result.sellRemainder > 0.005 && (
+                  <Line label={t('Remaining Amount')} {...money(result.sellRemainder)} />
+                )}
                 <Line
                   label={t('Gold Equivalent')}
                   {...(result.sellWholePieces > 0 ? pieces(result.sellWholePieces) : grams(result.sellGramsObtained, 3))}
@@ -125,30 +134,27 @@ export default function ResultCard({ result, language, loc, onCopy }: Readonly<P
           {result.breakdown && result.breakdown.length > 0 && (
             <div className="breakdown">
               <h3 className="receipt-col-title">{t('Optimal Purchase')}</h3>
-              <div className="table-scroll">
-                <table className="breakdown-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('Product')}</th>
-                      <th scope="col" className="end">{t('Quantity')}</th>
-                      <th scope="col" className="end">{t('Weight')}, {t('g')}</th>
-                      <th scope="col" className="end">{t('Fee/g')}</th>
-                      <th scope="col" className="end">{t('Cost')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.breakdown.map((item, i) => (
-                      <tr key={i}>
-                        <td>{t(item.productName)}</td>
-                        <td className="num">{loc.formatNumber(item.quantity, 0)}</td>
-                        <td className="num">{loc.formatNumber(item.weight_grams, 2)}</td>
-                        <td className="num">{loc.formatAmount(item.fee_per_gram)}</td>
-                        <td className="num">{loc.formatAmount(item.total_cost)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ul className="breakdown-list">
+                {result.breakdown.map((item, i) => (
+                  <li key={i} className="breakdown-item">
+                    <div className="breakdown-main">
+                      <span className="breakdown-name">
+                        {itemName(item.productName)}
+                        <bdi className="breakdown-qty num" dir="ltr">× {loc.formatNumber(item.quantity, 0)}</bdi>
+                      </span>
+                      <bdi>
+                        <span className="num">{loc.formatAmount(item.total_cost)}</span>
+                        <span className="unit">{t('EGP')}</span>
+                      </bdi>
+                    </div>
+                    <div className="breakdown-sub">
+                      <bdi>{loc.formatNumber(item.weight_grams, 2)} {t('g')}</bdi>
+                      {' · '}
+                      {t('Fee')} <bdi>{loc.formatAmount(item.fee_per_gram)} {t('EGP')} {t('per gram')}</bdi>
+                    </div>
+                  </li>
+                ))}
+              </ul>
               <dl>
                 <Line
                   label={t('Remaining Money')}

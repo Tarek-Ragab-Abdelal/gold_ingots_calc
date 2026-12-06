@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useGoldCalculator } from '@/hooks/useGoldCalculator';
 import AppHeader from './AppHeader';
 import CalculatorSection from './CalculatorSection';
@@ -11,6 +12,20 @@ import AppFooter from './AppFooter';
 export default function GoldCalculatorApp() {
   const s = useGoldCalculator();
   const ar = s.language === 'ar';
+
+  // After a calculation, bring the receipt into view if it landed below the fold
+  // (on a phone it always does). Skip a result that was already there on mount.
+  const seenResult = useRef(s.result);
+  useEffect(() => {
+    if (!s.result || s.result === seenResult.current) return;
+    seenResult.current = s.result;
+    const el = document.getElementById('calculationResults');
+    if (!el) return;
+    const { top } = el.getBoundingClientRect();
+    if (top < window.innerHeight * 0.6) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }, [s.result]);
 
   return (
     <div className="app">

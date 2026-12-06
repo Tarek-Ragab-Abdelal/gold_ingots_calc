@@ -226,9 +226,7 @@ button { cursor: pointer; }
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: saturate(1.2) blur(8px);
-  -webkit-backdrop-filter: saturate(1.2) blur(8px);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
   padding-top: env(safe-area-inset-top);
 }
@@ -520,11 +518,18 @@ button { cursor: pointer; }
 
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
-.field label {
+.field label,
+.field-legend {
   font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
 }
+
+fieldset.field { margin: 0; padding: 0; border: 0; }
+/* A floated legend stops being special and becomes an ordinary flex item */
+.field-legend { float: left; width: 100%; padding: 0; }
+
+.segmented-sm .segment { height: 36px; font-size: 14px; }
 
 .field input,
 .field select {
@@ -566,6 +571,7 @@ button { cursor: pointer; }
 }
 
 .field-row { display: grid; gap: 16px; }
+.field-row-pair { grid-template-columns: 1fr 1fr; gap: 12px; }
 
 .field-note { font-size: 12px; color: var(--muted); }
 
@@ -600,15 +606,35 @@ button { cursor: pointer; }
 .fee-value { font-size: 14px; color: var(--text); text-align: end; font-variant-numeric: tabular-nums; }
 
 .form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
+  margin: -8px -20px -20px;
+  padding: 8px 20px max(20px, env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+
+.form-actions .btn { height: 48px; }
+
+/* Soft edge so fields slide under the stuck bar instead of being cut off */
+.form-actions::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: 16px;
+  background: linear-gradient(to top, var(--surface), transparent);
+  pointer-events: none;
 }
 
 /* --------------------------------------------------
    Receipt (moment)
    -------------------------------------------------- */
-.receipt { animation: rise var(--enter) var(--ease); }
+.receipt { animation: rise var(--enter) var(--ease); scroll-margin-top: 72px; }
 
 .receipt-head {
   display: flex;
@@ -672,31 +698,27 @@ button { cursor: pointer; }
   border-top: 1px dashed var(--line-2);
 }
 
-.table-scroll { overflow-x: auto; margin-inline: -4px; }
+.breakdown-list { list-style: none; margin: 0; padding: 0; }
 
-.breakdown-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+.breakdown-item { padding: 10px 0; border-top: 1px solid var(--line); }
+.breakdown-item:first-child { border-top: 0; padding-top: 4px; }
+
+.breakdown-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--text);
 }
 
-.breakdown-table th {
-  padding: 8px 4px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
-  text-align: start;
-  white-space: nowrap;
-}
+.breakdown-main > bdi { white-space: nowrap; }
 
-.breakdown-table td {
-  padding: 8px 4px;
-  border-top: 1px solid var(--line);
-  white-space: nowrap;
-}
+.breakdown-name { min-width: 0; }
 
-.breakdown-table .num,
-.breakdown-table .end { text-align: end; }
+.breakdown-qty { margin: 0 8px; color: var(--muted); font-size: 13px; }
+
+.breakdown-sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
 
 .breakdown dl { margin-top: 8px; }
 
@@ -960,6 +982,24 @@ button { cursor: pointer; }
   .topbar-actions { margin-inline-start: auto; padding-inline-start: 0; border-inline-start: 0; }
 }
 
+/* Phones: keep the first screen about the price and the form */
+@media (max-width: 639px) {
+  .page { padding-top: 20px; padding-bottom: 32px; }
+  .page-intro { margin-bottom: 16px; }
+  .page-title { font-size: 20px; }
+  .page-lede { display: none; }
+  .workspace, .workspace-main { gap: 12px; }
+
+  .panel, .board, .receipt { padding: 16px; }
+  .form-actions { margin: -8px -16px -16px; padding: 8px 16px max(16px, env(safe-area-inset-bottom)); }
+  .form { gap: 14px; }
+  .panel-head { margin-bottom: 12px; }
+
+  .board-head { margin-bottom: 4px; }
+  .board-table tbody th,
+  .board-table tbody td { padding-block: 10px; }
+}
+
 @media (max-width: 379px) {
   .board-buy { font-size: 19px; }
   .board-sell { font-size: 14px; }
@@ -978,6 +1018,7 @@ button { cursor: pointer; }
   .page-title { font-size: 28px; }
 
   .panel, .board, .receipt { padding: 24px; }
+  .form-actions { margin: -8px -24px -24px; padding: 8px 24px 24px; }
 
   .receipt-cols { grid-template-columns: 1fr 1fr; gap: 0; }
   .receipt-col + .receipt-col {

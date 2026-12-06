@@ -23,7 +23,7 @@ function GoldToMoneyInputs({
   ar, quantity, weightPerPiece, onQuantityChange, onWeightPerPieceChange,
 }: Readonly<GoldToMoneyInputsProps>) {
   return (
-    <div className="field-row">
+    <div className="field-row field-row-pair">
       <div className="field">
         <label htmlFor="quantity">{ar ? 'عدد القطع' : 'Pieces'}</label>
         <input
@@ -56,7 +56,7 @@ function MoneyToGoldInputs({
   ar, moneyAmount, preference, onMoneyAmountChange, onPreferenceChange,
 }: Readonly<MoneyToGoldInputsProps>) {
   return (
-    <div className="field-row">
+    <>
       <div className="field">
         <label htmlFor="moneyAmount">{ar ? 'المبلغ بالجنيه' : 'Budget, EGP'}</label>
         <input
@@ -65,17 +65,28 @@ function MoneyToGoldInputs({
           placeholder="0.00" inputMode="decimal"
         />
       </div>
-      <div className="field">
-        <label htmlFor="preference">{ar ? 'طريقة الشراء' : 'Buy as'}</label>
-        <select
-          id="preference" value={preference}
-          onChange={e => onPreferenceChange(e.target.value as 'pieces' | 'grams')}
-        >
-          <option value="pieces">{ar ? 'قطع كاملة (سبائك أو عملات)' : 'Whole pieces (ingots or coins)'}</option>
-          <option value="grams">{ar ? 'بالجرام' : 'Any weight in grams'}</option>
-        </select>
-      </div>
-    </div>
+      <fieldset className="field">
+        <legend className="field-legend">{ar ? 'طريقة الشراء' : 'Buy as'}</legend>
+        <div className="segmented segmented-sm">
+          <label className="segment">
+            <input
+              type="radio" name="preference" value="pieces"
+              checked={preference === 'pieces'}
+              onChange={() => onPreferenceChange('pieces')}
+            />
+            <span>{ar ? 'قطع كاملة' : 'Whole pieces'}</span>
+          </label>
+          <label className="segment">
+            <input
+              type="radio" name="preference" value="grams"
+              checked={preference === 'grams'}
+              onChange={() => onPreferenceChange('grams')}
+            />
+            <span>{ar ? 'بالجرام' : 'By the gram'}</span>
+          </label>
+        </div>
+      </fieldset>
+    </>
   );
 }
 
