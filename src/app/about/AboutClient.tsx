@@ -67,12 +67,12 @@ function AboutContent({ lang }: Readonly<{ lang: Language }>) {
         <h2 id="app-title" className="panel-title">{ar ? 'عن الحاسبة' : 'About the calculator'}</h2>
         <p className="prose-text">
           {ar
-            ? 'أداة مجانية لحساب قيمة الذهب بأسعار اليوم في مصر. تدعم عيارات 18 و21 و24 والسبائك بأوزانها المختلفة، وتحوّل المبالغ إلى ذهب والعكس.'
-            : 'A free tool for pricing gold at today’s rate in Egypt. It covers 18K, 21K and 24K gold and ingots of every common size, and converts cash to gold and back.'}
+            ? 'أداة مجانية لحساب قيمة الذهب بأسعار اليوم في مصر. تدعم عيارات 18 و21 و24 والجنيه الذهب وسبائك BTC من 5 إلى 100 جرام، وتحوّل المبالغ إلى ذهب والعكس.'
+            : 'A free tool for pricing gold at today’s rate in Egypt. It covers 18K, 21K and 24K gold, the gold pound and BTC’s 5 to 100 g ingots, and converts cash to gold and back.'}
         </p>
         <ul className="facts">
-          <li>{ar ? 'أسعار لحظية من أكثر من مصدر' : 'Live prices from more than one source'}</li>
-          <li>{ar ? 'المصنعية محسوبة لكل عيار وكمية' : 'Workmanship fees worked out per karat and quantity'}</li>
+          <li>{ar ? 'أسعار لحظية من لوحة BTC، مع تقدير احتياطي' : 'Live prices from BTC’s board, with a backup estimate'}</li>
+          <li>{ar ? 'المصنعية من أسعار القطع الحالية، أو اكتبها بنفسك' : 'Workmanship read from current piece prices, or type your own'}</li>
           <li>{ar ? 'السجل محفوظ على جهازك فقط، بدون حساب' : 'History stays on your device, no account needed'}</li>
           <li>{ar ? 'بالعربية والإنجليزية' : 'In Arabic and English'}</li>
           <li>{ar ? 'مفتوح المصدر على GitHub' : 'Open source on GitHub'}</li>

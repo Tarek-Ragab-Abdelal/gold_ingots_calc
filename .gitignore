@@ -34,3 +34,4 @@ tsconfig.tsbuildinfo
 
 # ESLint config (auto-generated)
 .eslintrc.json
+.test-dist/

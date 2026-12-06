@@ -8,74 +8,64 @@ const steps = {
     {
       title: 'Check today’s prices',
       description:
-        'When the app opens, it automatically fetches live gold prices from the market. You can see current buy and sell prices for 18K, 21K, and 24K gold, plus the USD/EGP exchange rate. Press "Refresh" at any time to get the latest rates.',
-    },
-    {
-      title: 'Pick a product',
-      description:
-        'In the calculator section, open the "Product" list. Choose from options such as gold ingots (5g, 10g, 20g, 50g, 100g), the gold ounce, or 21K/24K gold coins. Each product shows its live price next to the name.',
+        'The board at the top shows BTC’s live buy and sell prices per gram for 24K and 21K, an 18K estimate (75% of 24K), and the USD/EGP rate. Open "Coins and ingots" for the gold pound, 5 to 100 g ingots and the ounce. It refreshes every 5 minutes while the page is open, or press "Refresh".',
     },
     {
       title: 'Choose a direction',
       description:
-        'Pick your calculation direction: "Gold to cash" to find out how much your gold is worth in EGP, or "Cash to gold" to discover how much gold you can buy with a specific amount of money.',
+        '"Gold to cash" prices gold you have or want to buy. "Cash to gold" shows how much gold a budget buys.',
+    },
+    {
+      title: 'Pick a product',
+      description:
+        'Pick gold by the gram (24K, 21K, 18K) for jewelry or loose gold, or a coin or ingot. Coins and ingots use the dealer’s own piece price, workmanship included.',
     },
     {
       title: 'Enter your numbers',
       description:
-        'For "Gold to cash": enter the number of pieces and (optionally) the weight per piece. For "Cash to gold": enter your budget in EGP and choose whether you want whole pieces or allow fractional grams. Fees are calculated automatically based on the gold type.',
+        'For gold by the gram, enter how many pieces and the weight of each. For a coin or ingot, just the count. For "Cash to gold", enter your budget and choose whole pieces (the best mix of ingots or pounds) or gold by the gram. The result updates as you type.',
     },
     {
-      title: 'Calculate',
+      title: 'Read the result',
       description:
-        'Tap the "Calculate" button. The app instantly shows you buy price, sell price, total value, fees, and final amounts. For "Cash to gold" it also shows the optimal breakdown of pieces you can get.',
+        'You see what you would pay to buy, what you would get if you sold, and how much you lose buying and selling right away. For a budget you see the grams you get, the pieces, and the money left.',
     },
     {
-      title: 'Save and review',
+      title: 'Save and reopen',
       description:
-        'Hit "Save" to store the current calculation in your history. Open "History" any time to review your past calculations. All data is saved locally on your device — no account required.',
-    },
-    {
-      title: 'Share the app',
-      description:
-        'Use the "Share" button to copy the app link and send it to friends or family who want to check gold prices or do their own calculations.',
+        'Press "Save" to keep a calculation. Open "Saved" to reopen one at today’s prices, or delete it. Everything stays on your device.',
     },
   ],
   ar: [
     {
       title: 'راجع أسعار اليوم',
       description:
-        'عند فتح التطبيق، يجلب الأسعار تلقائياً من السوق. يمكنك رؤية أسعار الشراء والبيع الحالية لعيار 18 و21 و24، بالإضافة إلى سعر صرف الدولار/الجنيه. اضغط "تحديث" في أي وقت للحصول على أحدث الأسعار.',
-    },
-    {
-      title: 'اختر المنتج',
-      description:
-        'في قسم الحاسبة، افتح قائمة "المنتج". اختر من بين السبائك (5 جرام، 10 جرام، 20 جرام، 50 جرام، 100 جرام)، أو أونصة الذهب، أو ذهب عيار 21/24. يظهر السعر الحالي بجانب كل منتج.',
+        'تعرض اللوحة في الأعلى أسعار BTC اللحظية للشراء والبيع لجرام عيار 24 و21، وسعراً تقديرياً لعيار 18 (75% من عيار 24)، وسعر الدولار. افتح "الجنيهات والسبائك" لترى الجنيه الذهب والسبائك من 5 إلى 100 جرام والأونصة. تتحدث الأسعار كل 5 دقائق طالما الصفحة مفتوحة، أو اضغط "تحديث".',
     },
     {
       title: 'اختر نوع العملية',
       description:
-        'اختر اتجاه العملية: "ذهب إلى نقود" لمعرفة قيمة الذهب الذي تملكه بالجنيه المصري، أو "نقود إلى ذهب" لمعرفة كمية الذهب التي يمكنك شراؤها بمبلغ معين.',
+        '"ذهب إلى نقود" لحساب سعر ذهب تملكه أو تريد شراءه. "نقود إلى ذهب" لمعرفة كمية الذهب التي يشتريها مبلغ معين.',
+    },
+    {
+      title: 'اختر المنتج',
+      description:
+        'اختر الذهب بالجرام (عيار 24 أو 21 أو 18) للمشغولات أو الذهب الكسر، أو جنيهاً أو سبيكة. الجنيهات والسبائك تُحسب بسعر القطعة لدى التاجر شاملاً المصنعية.',
     },
     {
       title: 'أدخل الأرقام',
       description:
-        'لـ"ذهب إلى نقود": أدخل عدد القطع و(اختياريًا) وزن القطعة. لـ"نقود إلى ذهب": أدخل ميزانيتك بالجنيه المصري واختر ما إذا كنت تريد قطعًا كاملة أو السماح بالجرامات الكسرية. تُحسب الرسوم تلقائيًا بناءً على نوع الذهب.',
+        'للذهب بالجرام أدخل عدد القطع ووزن كل قطعة. للجنيه أو السبيكة أدخل العدد فقط. في "نقود إلى ذهب" أدخل المبلغ واختر قطعاً كاملة (أفضل توزيع للسبائك أو الجنيهات) أو الشراء بالجرام. تتحدث النتيجة أثناء الكتابة.',
     },
     {
-      title: 'احسب',
+      title: 'اقرأ النتيجة',
       description:
-        'اضغط زر "احسب". يعرض التطبيق فوراً سعر الشراء والبيع والقيمة الإجمالية والرسوم والمبالغ النهائية. في وضع "نقود إلى ذهب" يظهر أيضاً التوزيع الأمثل للقطع.',
+        'ترى ما ستدفعه عند الشراء، وما ستحصل عليه عند البيع، والفرق لو اشتريت وبعت فوراً. وللمبلغ ترى الجرامات والقطع والمبلغ المتبقي.',
     },
     {
-      title: 'احفظ وراجع',
+      title: 'احفظ وافتح لاحقاً',
       description:
-        'اضغط "حفظ" لتخزين الحساب الحالي في السجل. افتح "السجل" في أي وقت لمراجعة حساباتك السابقة. تُحفظ جميع البيانات محلياً على جهازك — لا يلزم إنشاء حساب.',
-    },
-    {
-      title: 'شارك التطبيق',
-      description:
-        'استخدم زر "مشاركة" لنسخ رابط التطبيق وإرساله لأصدقائك أو عائلتك ممن يريدون التحقق من أسعار الذهب أو إجراء حساباتهم الخاصة.',
+        'اضغط "حفظ" لحفظ الحساب. افتح "المحفوظات" لإعادة فتح أي حساب بأسعار اليوم أو حذفه. كل شيء يبقى على جهازك.',
     },
   ],
 };
@@ -83,54 +73,54 @@ const steps = {
 const faqs = {
   en: [
     {
-      q: 'How accurate are the gold prices?',
-      a: 'Prices are fetched live from market APIs. In rare cases when the primary source is unavailable, the app uses a backup source and shows a warning. Always verify with an official dealer before making transactions.',
+      q: 'Where do the prices come from?',
+      a: 'From the live board of BTC (Bullion Trading Center), the same prices its branches use. If BTC can’t be reached, the app shows an estimate from the world gold price and the dollar rate, and says so. Always confirm with your dealer before you buy or sell.',
     },
     {
       q: 'What is the workmanship fee?',
-      a: 'Gold dealers charge a fabrication or workmanship fee per gram on top of the raw gold price. The app automatically applies realistic fee rates based on gold type (e.g., higher fees for smaller ingots). You can also set a custom fee for 18K gold.',
+      a: 'What the dealer adds on top of the gold price for making and stamping. For coins and ingots it is already in the piece price. For gold by the gram, the app estimates it from BTC’s current piece prices (the piece price per gram minus the gram price). For jewelry, type your jeweler’s fee.',
     },
     {
-      q: 'What does "Gold to cash" mean?',
-      a: 'This mode calculates the total value of gold you own. Enter the product, quantity, and the app shows you how much you would receive if you sell it (bid price) and how much it would cost to buy more (ask price).',
+      q: 'Do I get the workmanship back when I sell?',
+      a: 'No. When you sell, the dealer pays the sell price: the gram sell price for gold by weight, or the piece sell price for coins and ingots. BTC refunds part of the workmanship on its own products through its cash-back policy, which its sell prices already reflect.',
     },
     {
-      q: 'What does "Cash to gold" mean?',
-      a: 'This mode calculates how much gold you can purchase with a given budget. The app shows the maximum whole pieces (e.g., ingots) you can buy and any remaining money, or the equivalent in grams if you select fractional mode.',
+      q: 'How is the best mix of pieces worked out?',
+      a: 'The app tries the combinations of BTC’s ingots (or gold pounds for 21K) that fit your budget and picks the one that gets you the most grams. Bigger pieces cost less workmanship per gram, so they usually win.',
     },
     {
       q: 'Is my data stored online?',
-      a: 'No. All calculations and history are stored locally on your device using the browser\'s localStorage. Nothing is sent to any server.',
+      a: 'No. Your calculations, saved items and settings stay on your device. Nothing is sent to any server.',
     },
     {
       q: 'Does the app work offline?',
-      a: 'The app works offline for calculations using the last cached prices. You need an internet connection to refresh live prices.',
+      a: 'Yes, once you have opened it. It uses the last prices it fetched and shows how old they are. Add it to your home screen to use it like an app.',
     },
   ],
   ar: [
     {
-      q: 'ما مدى دقة أسعار الذهب؟',
-      a: 'تُجلب الأسعار مباشرةً من واجهات برمجة السوق. في حالات نادرة عند تعذّر الوصول للمصدر الرئيسي، يستخدم التطبيق مصدراً احتياطياً مع تنبيه. تحقق دائماً من تاجر رسمي قبل إجراء أي معاملة.',
+      q: 'من أين تأتي الأسعار؟',
+      a: 'من لوحة أسعار BTC (مركز تداول السبائك) اللحظية، وهي نفس الأسعار في فروعها. إذا تعذّر الوصول إلى BTC يعرض التطبيق تقديراً من السعر العالمي للذهب وسعر الدولار مع تنبيه. تأكد دائماً من التاجر قبل الشراء أو البيع.',
     },
     {
       q: 'ما هي المصنعية؟',
-      a: 'يتقاضى تجار الذهب رسوم مصنعية أو صناعة لكل جرام إضافةً لسعر الذهب الخام. يطبّق التطبيق تلقائياً معدلات رسوم واقعية بناءً على نوع الذهب (مثل رسوم أعلى للسبائك الأصغر). يمكنك أيضاً تحديد رسوم مخصصة لعيار 18.',
+      a: 'ما يضيفه التاجر فوق سعر الذهب مقابل التصنيع والدمغة. للجنيهات والسبائك هي داخلة في سعر القطعة. للذهب بالجرام يقدّرها التطبيق من أسعار قطع BTC الحالية (سعر القطعة للجرام ناقص سعر الجرام). للمشغولات اكتب مصنعية الصائغ.',
     },
     {
-      q: 'ماذا يعني "ذهب إلى نقود"؟',
-      a: 'هذا الوضع يحسب القيمة الإجمالية للذهب الذي تملكه. أدخل المنتج والكمية، وسيوضح التطبيق المبلغ الذي ستحصل عليه عند البيع (سعر البيع) وتكلفة شراء المزيد (سعر الشراء).',
+      q: 'هل أسترد المصنعية عند البيع؟',
+      a: 'لا. عند البيع يدفع التاجر سعر البيع: سعر بيع الجرام للذهب بالوزن، أو سعر بيع القطعة للجنيهات والسبائك. ترد BTC جزءاً من المصنعية على منتجاتها ضمن سياسة الكاش باك، وأسعار البيع لديها تشمل ذلك.',
     },
     {
-      q: 'ماذا يعني "نقود إلى ذهب"؟',
-      a: 'هذا الوضع يحسب كمية الذهب التي يمكن شراؤها بميزانية محددة. يعرض التطبيق أقصى عدد من القطع الكاملة (مثل السبائك) التي يمكن شراؤها والمبلغ المتبقي، أو المعادل بالجرامات في وضع الجرامات الكسرية.',
+      q: 'كيف يُحسب أفضل توزيع للقطع؟',
+      a: 'يجرّب التطبيق تركيبات سبائك BTC (أو الجنيهات لعيار 21) التي يغطيها المبلغ ويختار ما يعطيك أكبر وزن. القطع الأكبر مصنعيتها أقل للجرام، لذلك تفوز غالباً.',
     },
     {
       q: 'هل تُحفظ بياناتي عبر الإنترنت؟',
-      a: 'لا. تُخزَّن جميع الحسابات والسجل محلياً على جهازك باستخدام localStorage في المتصفح. لا يُرسَل شيء إلى أي خادم.',
+      a: 'لا. حساباتك ومحفوظاتك وإعداداتك تبقى على جهازك. لا يُرسَل شيء إلى أي خادم.',
     },
     {
       q: 'هل يعمل التطبيق بدون إنترنت؟',
-      a: 'يعمل التطبيق بدون إنترنت للحسابات باستخدام آخر أسعار مخزّنة. تحتاج إلى اتصال بالإنترنت لتحديث الأسعار اللحظية.',
+      a: 'نعم بعد فتحه مرة. يستخدم آخر أسعار حمّلها ويوضح عمرها. أضفه إلى الشاشة الرئيسية لاستخدامه كتطبيق.',
     },
   ],
 };

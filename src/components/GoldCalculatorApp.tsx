@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useGoldCalculator } from '@/hooks/useGoldCalculator';
 import AppHeader from './AppHeader';
 import CalculatorSection from './CalculatorSection';
@@ -9,101 +9,57 @@ import PriceCards from './PriceCards';
 import HistoryModal from './HistoryModal';
 import AppFooter from './AppFooter';
 
+/** Bring the receipt into view if it sits below the fold (on a phone it does). */
+function revealResult() {
+  setTimeout(() => {
+    const el = document.getElementById('calculationResults');
+    if (!el) return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.6) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }, 60);
+}
+
 export default function GoldCalculatorApp() {
   const s = useGoldCalculator();
   const ar = s.language === 'ar';
 
-  // After a calculation, bring the receipt into view if it landed below the fold
-  // (on a phone it always does). Skip a result that was already there on mount.
-  const seenResult = useRef(s.result);
+  // Installable and usable offline: the service worker caches the app shell.
   useEffect(() => {
-    if (!s.result || s.result === seenResult.current) return;
-    seenResult.current = s.result;
-    const el = document.getElementById('calculationResults');
-    if (!el) return;
-    const { top } = el.getBoundingClientRect();
-    if (top < window.innerHeight * 0.6) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  }, [s.result]);
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
 
   return (
     <div className="app">
-      <AppHeader
-        language={s.language}
-        theme={s.theme}
-        onToggleLanguage={s.toggleLanguage}
-        onToggleTheme={s.toggleTheme}
-      />
+      <AppHeader language={s.language} theme={s.theme} onToggleLanguage={s.toggleLanguage} onToggleTheme={s.toggleTheme} />
 
       <main className="page">
         <div className="page-intro">
-          <h1 className="page-title">
-            {ar ? 'احسب قيمة ذهبك بأسعار اليوم' : 'Price your gold at today’s rate'}
-          </h1>
+          <h1 className="page-title">{ar ? 'احسب قيمة ذهبك بأسعار اليوم' : 'Price your gold at today’s rate'}</h1>
           <p className="page-lede">
             {ar
-              ? 'سعر الشراء والبيع والمصنعية للسبائك والجنيهات وعيارات 18 و21 و24 في مصر.'
-              : 'Buy and sell value, with workmanship fees, for ingots, gold pounds and 18K, 21K and 24K gold in Egypt.'}
+              ? 'سعر الشراء والبيع والمصنعية للسبائك والجنيهات وعيارات 18 و21 و24 في مصر، من لوحة أسعار BTC.'
+              : 'Buy and sell value, with workmanship, for ingots, gold pounds and 18K, 21K and 24K gold in Egypt, from BTC’s live board.'}
           </p>
         </div>
 
         <div className="workspace">
           <div className="workspace-prices">
-            {s.shouldShowFullScreenLoader ? (
-              <div className="board board-loading" role="status">
-                <span className="spinner" aria-hidden="true" />
-                <span>{s.loadingMsg || (ar ? 'جاري تحميل الأسعار…' : 'Loading prices…')}</span>
-              </div>
-            ) : (
-              <PriceCards
-                language={s.language}
-                goldPrices={s.goldPrices}
-                exchangeRate={s.exchangeRate}
-                showApiWarning={s.showApiWarning}
-                isFetchingFresh={s.isFetchingFresh}
-                loading={s.loading}
-                loc={s.loc}
-                onRefresh={() => s.fetchPrices(true)}
-                onRefreshExchangeRate={s.refreshExchangeRate}
-              />
-            )}
+            <PriceCards language={s.language} snapshot={s.snapshot} usdEgp={s.usdEgp} status={s.status}
+              now={s.now} loc={s.loc} onRefresh={() => s.refresh(true)} />
           </div>
 
           <div className="workspace-main">
             <CalculatorSection
-              language={s.language}
-              goldPrices={s.goldPrices}
-              loc={s.loc}
-              calcType={s.calcType}
-              selectedProduct={s.selectedProduct}
-              quantity={s.quantity}
-              weightPerPiece={s.weightPerPiece}
-              moneyAmount={s.moneyAmount}
-              preference={s.preference}
-              custom18kFee={s.custom18kFee}
-              autoFeeLabel={s.autoFeeLabel}
-              onCalcTypeChange={s.setCalcType}
-              onSelectedProductChange={s.setSelectedProduct}
-              onQuantityChange={s.setQuantity}
-              onWeightPerPieceChange={s.setWeightPerPiece}
-              onMoneyAmountChange={s.setMoneyAmount}
-              onPreferenceChange={s.setPreference}
-              onCustom18kFeeChange={s.setCustom18kFee}
-              onCalculate={s.calculate}
-              onSave={s.saveResult}
-              onShowHistory={s.openHistory}
-              onShare={s.share}
+              language={s.language} loc={s.loc} products={s.products} form={s.form}
+              product={s.product} hasPiecesForKarat={s.hasPiecesForKarat} errors={s.errors}
+              onChange={s.updateForm}
+              onCalculate={() => { if (s.submit()) revealResult(); }}
+              onSave={s.save} onShowHistory={s.openHistory} onShare={s.share}
             />
-
-            {s.result && (
-              <ResultCard
-                result={s.result}
-                language={s.language}
-                loc={s.loc}
-                onCopy={s.copyResult}
-              />
-            )}
+            {s.result && <ResultCard result={s.result} language={s.language} loc={s.loc} onCopy={s.copyResult} />}
           </div>
         </div>
       </main>
@@ -111,17 +67,14 @@ export default function GoldCalculatorApp() {
       <AppFooter language={s.language} />
 
       <div className="toast-stack" aria-live="polite" aria-atomic="true">
-        {s.toasts.map(t => (
-          <div key={t.id} className={`toast toast-${t.type}`}>{t.message}</div>
-        ))}
+        {s.toasts.map(t => <div key={t.id} className={`toast toast-${t.type}`}>{t.message}</div>)}
       </div>
 
       <HistoryModal
-        show={s.showHistory}
-        history={s.history}
-        language={s.language}
-        loc={s.loc}
+        show={s.showHistory} history={s.history} language={s.language} loc={s.loc}
         onClose={() => s.setShowHistory(false)}
+        onOpen={item => { s.restoreHistory(item); revealResult(); }}
+        onDelete={s.deleteHistory} onClear={s.clearAllHistory}
       />
     </div>
   );

@@ -1,486 +1,198 @@
-// Gold calculation service with comprehensive math operations
-import { 
-  GoldProduct,
-  CalculatorInput,
-  CalculationResult,
-  GoldToMoneyResult,
-  MoneyToGoldResult,
-  RoundingType,
-  CalculationError,
-  GoldKarat,
-  GOLD_PRODUCTS_CONFIG,
-  ProductBreakdown,
-  Gold21kProduct,
-  Gold24kProduct
+// Pure pricing logic. Every figure comes from the dealer's live prices:
+// - Pieces (pound, ingots, ounce) cost their quoted price, workmanship included,
+//   and sell back at their quoted buy-back price.
+// - Gold by the gram costs the gram price plus workmanship. The live workmanship
+//   is read off the dealer's own piece prices (piece price per gram minus the
+//   gram price). It is not refunded when you sell: you get the gram buy-back price.
+import type {
+  CalculationResult, FeeInfo, FieldErrors, FormState, GoldProduct,
+  GoldToMoneyResult, MixItem, MoneyToGoldResult,
 } from './types';
 
-export class GoldCalculator {
-  /**
-   * Main calculation method that determines calculation type and delegates
-   */
-  calculate(input: CalculatorInput, products: GoldProduct[]): CalculationResult {
-    const product = this.findProduct(input.productId, products);
-    
-    if (!product) {
-      throw new CalculationError('Product not found', 'productId');
-    }
+const EPS = 1e-9;
 
-    // Calculate automatic fees based on karat type
-    const automaticFee = this.calculateAutomaticFee(input.karat, input.quantity || input.moneyAmount || 1, input.custom18kFeePerGram);
-    const inputWithFees = { ...input, feePercent: automaticFee.feePercent };
+export function parseNumber(s: string): number | null {
+  const t = s.trim().replace(/,/g, '');
+  if (t === '') return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : Number.NaN;
+}
 
-    if (input.calcType === 'goldToMoney') {
-      return this.calculateGoldToMoney(inputWithFees, product);
-    } else {
-      return this.calculateMoneyToGoldWithBreakdown(inputWithFees, product);
+export function findProduct(products: GoldProduct[], id: string): GoldProduct | undefined {
+  return products.find(p => p.id === id);
+}
+
+export function gramProductFor(products: GoldProduct[], karat: GoldProduct['karat']): GoldProduct | undefined {
+  return products.find(p => p.kind === 'gram' && p.karat === karat);
+}
+
+/** Pieces of a karat, lightest first. */
+export function piecesOf(products: GoldProduct[], karat: GoldProduct['karat']): GoldProduct[] {
+  return products.filter(p => p.kind === 'piece' && p.karat === karat).sort((a, b) => a.weight - b.weight);
+}
+
+/** Workmanship per gram baked into a piece's price, against the same karat by the gram. */
+export function impliedFee(piece: GoldProduct, gram: GoldProduct | undefined): number | null {
+  if (!gram || piece.kind !== 'piece') return null;
+  const fee = piece.ask / piece.weight - gram.ask;
+  return fee > 0 ? fee : 0;
+}
+
+/**
+ * Live workmanship per gram for gold bought by the gram, read from the closest
+ * piece the dealer sells: the heaviest piece no heavier than the gold, or the
+ * lightest piece if the gold is lighter than all of them.
+ */
+export function liveFee(products: GoldProduct[], gram: GoldProduct, gramsPerPiece: number): FeeInfo {
+  const pieces = piecesOf(products, gram.karat);
+  if (pieces.length === 0) return { perGram: 0, source: 'none' };
+  const fit = [...pieces].reverse().find(p => p.weight <= gramsPerPiece + EPS) ?? pieces[0]!;
+  const fee = impliedFee(fit, gram);
+  return fee === null ? { perGram: 0, source: 'none' } : { perGram: fee, source: 'live', basis: fit.name };
+}
+
+function feeFor(products: GoldProduct[], gram: GoldProduct, gramsPerPiece: number, typed: number | null): FeeInfo {
+  if (typed !== null && typed >= 0) return { perGram: typed, source: 'custom' };
+  return liveFee(products, gram, gramsPerPiece);
+}
+
+// ── validation ───────────────────────────────────────────────
+export function validate(form: FormState, products: GoldProduct[]): FieldErrors {
+  const errors: FieldErrors = {};
+  const product = findProduct(products, form.productId);
+  if (!product) errors.product = 'Choose a product';
+
+  const fee = parseNumber(form.fee);
+  if (fee !== null && !(fee >= 0)) errors.fee = 'Enter 0 or more';
+
+  if (form.calcType === 'goldToMoney') {
+    const pieces = parseNumber(form.pieces);
+    if (pieces === null) errors.pieces = 'Enter how many';
+    else if (!(pieces > 0)) errors.pieces = 'Enter a number above 0';
+    else if (product?.kind === 'piece' && !Number.isInteger(pieces)) errors.pieces = 'Enter a whole number';
+
+    if (product?.kind === 'gram') {
+      const w = parseNumber(form.weight);
+      if (w === null) errors.weight = 'Enter the weight';
+      else if (!(w > 0)) errors.weight = 'Enter a number above 0';
     }
+  } else {
+    const budget = parseNumber(form.budget);
+    if (budget === null) errors.budget = 'Enter an amount';
+    else if (!(budget > 0)) errors.budget = 'Enter a number above 0';
   }
+  return errors;
+}
 
-  /**
-   * Calculate automatic fees based on karat and quantity/amount
-   */
-  private calculateAutomaticFee(karat: GoldKarat, amount: number, custom18kFee?: number): { feePercent: number; feePerGram: number } {
-    if (karat === '21k') {
-      // 21k gold fees based on product sizes
-      // Gold Pound (8g): 75 EGP/g, Half Pound (4g): 80 EGP/g, Quarter Pound (2g): 85 EGP/g
-      // Use the closest matching product size
-      if (amount >= 8) return { feePercent: 0, feePerGram: 75 };
-      if (amount >= 4) return { feePercent: 0, feePerGram: 80 };
-      return { feePercent: 0, feePerGram: 85 };
-    } else if (karat === '24k') {
-      // 24k gold fees based on quantity ranges
-      if (amount >= 100) return { feePercent: 0, feePerGram: 71 };
-      if (amount >= 50) return { feePercent: 0, feePerGram: 77 };
-      if (amount >= 31.1) return { feePercent: 0, feePerGram: 79 };
-      if (amount >= 20) return { feePercent: 0, feePerGram: 80 };
-      if (amount >= 10) return { feePercent: 0, feePerGram: 82 };
-      if (amount >= 5) return { feePercent: 0, feePerGram: 85 };
-      if (amount >= 2.5) return { feePercent: 0, feePerGram: 110 };
-      return { feePercent: 0, feePerGram: 185 }; // 1 gram
-    } else if (karat === '18k') {
-      // 18k gold - use custom fee if provided, otherwise use default
-      if (custom18kFee && custom18kFee > 0) {
-        return { feePercent: 0, feePerGram: custom18kFee };
-      }
-      // Default to 2% percentage fee if no custom fee provided
-      return { feePercent: 2, feePerGram: 0 };
-    }
-    
-    return { feePercent: 0, feePerGram: 0 };
-  }
-
-  /**
-   * Calculate how much money you get/pay for a given quantity of gold
-   */
-  private calculateGoldToMoney(input: CalculatorInput, product: GoldProduct): GoldToMoneyResult {
-    const quantity = input.quantity;
-    if (!quantity || quantity <= 0) {
-      throw new CalculationError('Please enter a valid quantity', 'quantity');
-    }
-
-    const buyPrice = Number.parseFloat(String(product.ask));  // What you pay when buying
-    const sellPrice = Number.parseFloat(String(product.bid)); // What you get when selling
-    const weightPerPiece = this.parseProductWeight(product);
-    const isPerGramProduct = this.isPerGramProduct(product);
-
-    let totalBuyValue = 0;
-    let totalSellValue = 0;
-    let totalWeightG = 0;
-
-    if (isPerGramProduct) {
-      // Quantity interpreted as grams for per-gram products (21K, 24K)
-      totalWeightG = quantity;
-      totalBuyValue = quantity * buyPrice;
-      totalSellValue = quantity * sellPrice;
-    } else {
-      // Quantity interpreted as pieces for ingots/coins
-      const pieceWeight = input.weightPerPiece && input.weightPerPiece > 0 
-        ? input.weightPerPiece 
-        : weightPerPiece;
-      
-      totalWeightG = quantity * pieceWeight;
-      totalBuyValue = quantity * buyPrice;
-      totalSellValue = quantity * sellPrice;
-    }
-
-    // Calculate fees using automatic fee calculation or provided percentage
-    const feeInfo = this.calculateAutomaticFee(input.karat, totalWeightG, input.custom18kFeePerGram);
-    let buyFeeAmount = 0;
-    let sellFeeAmount = 0;
-    
-    if (feeInfo.feePerGram > 0) {
-      // Fixed fee per gram
-      buyFeeAmount = totalWeightG * feeInfo.feePerGram;
-      sellFeeAmount = totalWeightG * feeInfo.feePerGram;
-    } else if (input.feePercent && input.feePercent > 0) {
-      // Percentage fee
-      buyFeeAmount = totalBuyValue * (input.feePercent / 100);
-      sellFeeAmount = totalSellValue * (input.feePercent / 100);
-    }
-
-    // Apply fees (add when buying, subtract when selling)
-    const finalBuyValue = this.applyRounding(totalBuyValue + buyFeeAmount, input.rounding);
-    const finalSellValue = this.applyRounding(totalSellValue - sellFeeAmount, input.rounding);
-
+// ── gold to cash ─────────────────────────────────────────────
+export function goldToMoney(product: GoldProduct, products: GoldProduct[], pieces: number, weightPerPiece: number, typedFee: number | null): GoldToMoneyResult {
+  if (product.kind === 'piece') {
+    const totalWeight = pieces * product.weight;
+    const buyTotal = pieces * product.ask;
+    const gram = gramProductFor(products, product.karat);
+    const goldValue = gram ? Math.min(buyTotal, totalWeight * gram.ask) : buyTotal;
     return {
-      type: 'goldToMoney',
-      product: product.formatted_name,
-      buyPrice,
-      sellPrice,
-      quantity,
-      totalBuyValue,
-      totalSellValue,
-      feePercent: input.feePercent || feeInfo.feePercent,
-      buyFeeAmount,
-      sellFeeAmount,
-      finalBuyValue,
-      finalSellValue,
-      totalWeightG
+      type: 'goldToMoney', product, pieces, weightPerPiece: product.weight, totalWeight,
+      goldValue, workmanship: buyTotal - goldValue, buyTotal, sellTotal: pieces * product.bid,
     };
   }
+  const totalWeight = pieces * weightPerPiece;
+  const fee = feeFor(products, product, weightPerPiece, typedFee);
+  const goldValue = totalWeight * product.ask;
+  const workmanship = totalWeight * fee.perGram;
+  return {
+    type: 'goldToMoney', product, pieces, weightPerPiece, totalWeight,
+    goldValue, workmanship, buyTotal: goldValue + workmanship,
+    sellTotal: totalWeight * product.bid, fee,
+  };
+}
 
-  /**
-   * Calculate how much gold you can get for a given amount of money
-   */
-  private calculateMoneyToGold(input: CalculatorInput, product: GoldProduct): MoneyToGoldResult {
-    const moneyAmount = input.moneyAmount;
-    if (!moneyAmount || moneyAmount <= 0) {
-      throw new CalculationError('Please enter a valid amount', 'moneyAmount');
+// ── cash to gold ─────────────────────────────────────────────
+/**
+ * The mix of pieces that gets the most gold for the budget (ties: the one that
+ * spends less). Tries every count from the most affordable down a few steps for
+ * each size, which is exhaustive enough for a handful of sizes.
+ */
+export function bestMix(budget: number, pieces: GoldProduct[]): MixItem[] {
+  const list = [...pieces].sort((a, b) => b.weight - a.weight);
+  let best = { grams: 0, spent: 0, counts: [] as number[] };
+  const walk = (i: number, left: number, grams: number, spent: number, counts: number[]) => {
+    if (i === list.length) {
+      if (grams > best.grams + EPS || (Math.abs(grams - best.grams) < EPS && spent < best.spent)) {
+        best = { grams, spent, counts };
+      }
+      return;
     }
-
-    const buyPrice = parseFloat(String(product.ask));  // What you pay when buying
-    const sellPrice = parseFloat(String(product.bid)); // What you get when selling
-    const weightPerPiece = this.parseProductWeight(product);
-    const isPerGramProduct = this.isPerGramProduct(product);
-    const preferPieces = input.preferenceType === 'pieces';
-
-    // Calculate fees using automatic fee calculation or provided percentage
-    const feeInfo = this.calculateAutomaticFee(input.karat, 1, input.custom18kFeePerGram); // Base calculation
-    let buyFeeAmount = 0;
-    let sellFeeAmount = 0;
-    
-    if (input.feePercent && input.feePercent > 0) {
-      buyFeeAmount = moneyAmount * (input.feePercent / 100);
-      sellFeeAmount = moneyAmount * (input.feePercent / 100);
+    const p = list[i]!;
+    const max = Math.floor(left / p.ask + EPS);
+    for (let c = max; c >= Math.max(0, max - 3); c--) {
+      walk(i + 1, left - c * p.ask, grams + c * p.weight, spent + c * p.ask, [...counts, c]);
     }
+    if (max > 3) walk(i + 1, left, grams, spent, [...counts, 0]);
+  };
+  walk(0, budget, 0, 0, []);
+  return list
+    .map((product, i) => ({ product, count: best.counts[i] ?? 0, cost: (best.counts[i] ?? 0) * product.ask }))
+    .filter(item => item.count > 0);
+}
 
-    // Calculate for buying scenario (you pay ask price)
-    const usableMoneyBuy = moneyAmount - buyFeeAmount;
+export function moneyToGold(product: GoldProduct, products: GoldProduct[], budget: number, buyMode: 'pieces' | 'grams', typedFee: number | null): MoneyToGoldResult {
+  const base = { type: 'moneyToGold' as const, product, budget };
 
-    // Calculate for selling scenario (you get bid price after fees)
-    const usableMoneySell = moneyAmount + sellFeeAmount;
-
-    let buyWholePieces = 0;
-    let buyGramsObtained = 0;
-    let buyRemainder: number;
-
-    let sellWholePieces = 0;
-    let sellGramsObtained = 0;
-    let sellRemainder: number;
-
-    // Calculate for buying scenario
-    if (isPerGramProduct || !preferPieces) {
-      // Calculate in grams
-      buyGramsObtained = usableMoneyBuy / buyPrice;
-      buyGramsObtained = this.applyRounding(buyGramsObtained, input.rounding);
-      buyRemainder = usableMoneyBuy - (buyGramsObtained * buyPrice);
-    } else {
-      // Calculate in whole pieces
-      buyWholePieces = Math.floor(usableMoneyBuy / buyPrice);
-      buyRemainder = usableMoneyBuy - (buyWholePieces * buyPrice);
-      buyGramsObtained = buyWholePieces * weightPerPiece;
-    }
-
-    // Calculate for selling scenario
-    if (isPerGramProduct || !preferPieces) {
-      // Calculate in grams
-      sellGramsObtained = moneyAmount / sellPrice;
-      sellGramsObtained = this.applyRounding(sellGramsObtained, input.rounding);
-      sellRemainder = moneyAmount - (sellGramsObtained * sellPrice);
-    } else {
-      // Calculate in whole pieces
-      sellWholePieces = Math.floor(moneyAmount / sellPrice);
-      sellRemainder = moneyAmount - (sellWholePieces * sellPrice);
-      sellGramsObtained = sellWholePieces * weightPerPiece;
-    }
-
+  if (product.kind === 'piece') {
+    const count = Math.floor(budget / product.ask + EPS);
+    const spent = count * product.ask;
+    const gram = gramProductFor(products, product.karat);
+    const fee = impliedFee(product, gram) ?? 0;
     return {
-      type: 'moneyToGold',
-      product: product.formatted_name,
-      buyPrice,
-      sellPrice,
-      moneyAmount,
-      feePercent: input.feePercent || feeInfo.feePercent,
-      buyFeeAmount,
-      sellFeeAmount,
-      usableMoneyBuy,
-      buyWholePieces,
-      buyGramsObtained,
-      buyRemainder: this.applyRounding(buyRemainder, input.rounding),
-      sellWholePieces,
-      sellGramsObtained,
-      sellRemainder: this.applyRounding(sellRemainder, input.rounding),
-      rounding: input.rounding
+      ...base, mode: 'single',
+      items: count > 0 ? [{ product, count, cost: spent }] : [],
+      grams: count * product.weight, pieces: count, spent, left: budget - spent,
+      workmanship: count * product.weight * fee, sellBack: count * product.bid,
+      cheapest: count === 0 ? product : undefined,
     };
   }
 
-  /**
-   * Calculate money to gold with optimal product breakdown
-   */
-  private calculateMoneyToGoldWithBreakdown(input: CalculatorInput, product: GoldProduct): MoneyToGoldResult {
-    const baseResult = this.calculateMoneyToGold(input, product);
-    
-    // Add product breakdown for optimal purchasing
-    if (input.karat === '21k' || input.karat === '24k') {
-      const baseGoldPrice = parseFloat(String(product.ask)); // Use actual product price from API
-      const breakdown = this.calculateOptimalBreakdown(input.moneyAmount || 0, input.karat, baseGoldPrice);
-      return { ...baseResult, breakdown };
-    }
-    
-    return baseResult;
-  }
-
-  /**
-   * Calculate optimal product breakdown for a given amount of money
-   */
-  private calculateOptimalBreakdown(moneyAmount: number, karat: GoldKarat, baseGoldPricePerGram: number): ProductBreakdown[] {
-    const breakdown: ProductBreakdown[] = [];
-    let remainingMoney = moneyAmount;
-
-    if (karat === '21k') {
-      // For 21k gold, optimize using pound, half-pound, quarter-pound
-      const products = GOLD_PRODUCTS_CONFIG['21k'];
-      
-      for (const productConfig of products) {
-        if (remainingMoney <= 0) break;
-        
-        const totalCostPerGram = baseGoldPricePerGram + productConfig.fee_per_gram;
-        const totalCostPerUnit = totalCostPerGram * productConfig.weight_grams;
-        
-        const quantity = Math.floor(remainingMoney / totalCostPerUnit);
-        if (quantity > 0) {
-          const totalCost = quantity * totalCostPerUnit;
-          breakdown.push({
-            productName: productConfig.name,
-            weight_grams: productConfig.weight_grams,
-            quantity,
-            fee_per_gram: productConfig.fee_per_gram,
-            total_cost: totalCost,
-            remaining_money: remainingMoney - totalCost
-          });
-          remainingMoney -= totalCost;
-        }
-      }
-    } else if (karat === '24k') {
-      // For 24k gold, optimize using different gram sizes (largest first)
-      const products = GOLD_PRODUCTS_CONFIG['24k'].sort((a, b) => b.weight_grams - a.weight_grams);
-      
-      for (const productConfig of products) {
-        if (remainingMoney <= 0) break;
-        
-        const totalCostPerGram = baseGoldPricePerGram + productConfig.fee_per_gram;
-        const totalCostPerUnit = totalCostPerGram * productConfig.weight_grams;
-        
-        const quantity = Math.floor(remainingMoney / totalCostPerUnit);
-        if (quantity > 0) {
-          const totalCost = quantity * totalCostPerUnit;
-          breakdown.push({
-            productName: `${productConfig.weight_grams}g Gold Bar`,
-            weight_grams: productConfig.weight_grams,
-            quantity,
-            fee_per_gram: productConfig.fee_per_gram,
-            total_cost: totalCost,
-            remaining_money: remainingMoney - totalCost
-          });
-          remainingMoney -= totalCost;
-        }
-      }
-    }
-
-    return breakdown;
-  }
-
-  /**
-   * Apply rounding based on the specified rounding type
-   */
-  private applyRounding(value: number, rounding: RoundingType): number {
-    if (rounding === 'none') return parseFloat(String(value));
-    
-    const floatVal = parseFloat(String(value));
-    if (Number.isNaN(floatVal)) return value;
-    
-    if (rounding === '1') return Math.round(floatVal);
-    
-    const step = parseFloat(rounding);
-    if (!Number.isNaN(step) && step > 0) {
-      return Math.floor(floatVal / step) * step; // Round down to nearest step
-    }
-    
-    return floatVal;
-  }
-
-  /**
-   * Determine if a product is sold per gram (like 21K, 24K gold)
-   */
-  private isPerGramProduct(product: GoldProduct): boolean {
-    const name = product.formatted_name.toLowerCase();
-    return /21k|24k/i.test(name) && !/^\d+\s+gram/i.test(name);
-  }
-
-  /**
-   * Parse product weight from name or use provided weight
-   */
-  private parseProductWeight(product: GoldProduct): number {
-    // Use explicit weight if provided
-    if (product.weight_grams && product.weight_grams > 0) {
-      return product.weight_grams;
-    }
-
-    const name = (product.formatted_name || '').toLowerCase();
-    
-    // Extract gram amount from product name (e.g., "5 Gram Ingot")
-    const gramMatch = name.match(/^(\d+(?:\.\d+)?)\s*gram/);
-    if (gramMatch) return parseFloat(gramMatch[1]);
-    
-    // Known weights for special products
-    if (name.includes('pound')) return 8; // Egyptian gold pound ≈ 8g
-    if (name.includes('ounce') || name.includes('oz')) return 31.1034768; // Troy ounce
-    
-    // Default: 1 (for per-gram products like 21K/24K)
-    return 1;
-  }
-
-  /**
-   * Find a product by ID from the products array
-   */
-  private findProduct(productId: string, products: GoldProduct[]): GoldProduct | undefined {
-    return products.find(p => 
-      String(p.id) === productId
-    );
-  }
-
-  /**
-   * Calculate profit/loss between buy and sell prices
-   */
-  calculateSpread(product: GoldProduct): { spread: number; spreadPercent: number } {
-    const buyPrice = parseFloat(String(product.ask));
-    const sellPrice = parseFloat(String(product.bid));
-    const spread = buyPrice - sellPrice;
-    const spreadPercent = (spread / buyPrice) * 100;
-    
-    return { spread, spreadPercent };
-  }
-
-  /**
-   * Calculate break-even point considering fees
-   */
-  calculateBreakEven(product: GoldProduct, feePercent: number): number {
-    const buyPrice = parseFloat(String(product.ask));
-    const sellPrice = parseFloat(String(product.bid));
-    
-    // Price gold needs to appreciate to break even after fees
-    const totalCostFactor = (1 + feePercent / 100);
-    const totalSellFactor = (1 - feePercent / 100);
-    
-    return (buyPrice * totalCostFactor) / totalSellFactor;
-  }
-
-  /**
-   * Convert weight between different units
-   */
-  convertWeight(amount: number, fromUnit: string, toUnit: string): number {
-    const gramsConversion: { [key: string]: number } = {
-      'g': 1,
-      'gram': 1,
-      'grams': 1,
-      'oz': 31.1034768,
-      'ounce': 31.1034768,
-      'pound': 8, // Egyptian gold pound
-      'kg': 1000,
-      'kilogram': 1000
-    };
-
-    const fromGrams = gramsConversion[fromUnit.toLowerCase()] || 1;
-    const toGrams = gramsConversion[toUnit.toLowerCase()] || 1;
-
-    return (amount * fromGrams) / toGrams;
-  }
-
-  /**
-   * Calculate compound returns for gold investment
-   */
-  calculateCompoundReturns(
-    principal: number, 
-    annualReturn: number, 
-    years: number, 
-    compoundingFrequency: number = 1
-  ): { finalAmount: number; totalReturn: number; annualizedReturn: number } {
-    const finalAmount = principal * Math.pow(
-      (1 + annualReturn / (100 * compoundingFrequency)), 
-      compoundingFrequency * years
-    );
-    
-    const totalReturn = finalAmount - principal;
-    const annualizedReturn = (Math.pow(finalAmount / principal, 1 / years) - 1) * 100;
-
-    return { finalAmount, totalReturn, annualizedReturn };
-  }
-
-  /**
-   * Calculate dollar cost averaging for regular gold purchases
-   */
-  calculateDollarCostAveraging(
-    monthlyInvestment: number,
-    goldPriceHistory: number[],
-    months: number
-  ): { totalInvested: number; totalGrams: number; averageCost: number } {
-    let totalInvested = 0;
-    let totalGrams = 0;
-
-    for (let i = 0; i < Math.min(months, goldPriceHistory.length); i++) {
-      const priceThisMonth = goldPriceHistory[i];
-      const gramsThisMonth = monthlyInvestment / priceThisMonth;
-      
-      totalInvested += monthlyInvestment;
-      totalGrams += gramsThisMonth;
-    }
-
-    const averageCost = totalInvested / totalGrams;
-
-    return { totalInvested, totalGrams, averageCost };
-  }
-
-  /**
-   * Validate calculation input
-   */
-  validateInput(input: CalculatorInput): { valid: boolean; errors: string[] } {
-    const errors: string[] = [];
-
-    if (!input.productId) {
-      errors.push('Product selection is required');
-    }
-
-    if (input.feePercent !== undefined && (input.feePercent < 0 || input.feePercent > 100)) {
-      errors.push('Fee percentage must be between 0 and 100');
-    }
-
-    if (input.calcType === 'goldToMoney') {
-      if (!input.quantity || input.quantity <= 0) {
-        errors.push('Quantity must be greater than 0');
-      }
-    } else if (input.calcType === 'moneyToGold') {
-      if (!input.moneyAmount || input.moneyAmount <= 0) {
-        errors.push('Money amount must be greater than 0');
-      }
-    }
-
-    if (input.weightPerPiece && input.weightPerPiece <= 0) {
-      errors.push('Weight per piece must be greater than 0');
-    }
-
+  const pieces = piecesOf(products, product.karat);
+  if (buyMode === 'pieces' && pieces.length > 0) {
+    const items = bestMix(budget, pieces);
+    const spent = items.reduce((s, i) => s + i.cost, 0);
+    const grams = items.reduce((s, i) => s + i.count * i.product.weight, 0);
+    const workmanship = items.reduce((s, i) => s + i.count * i.product.weight * (impliedFee(i.product, product) ?? 0), 0);
+    const cheapest = [...pieces].sort((a, b) => a.ask - b.ask)[0];
     return {
-      valid: errors.length === 0,
-      errors
+      ...base, mode: 'mix', items, grams,
+      pieces: items.reduce((s, i) => s + i.count, 0),
+      spent, left: budget - spent, workmanship,
+      sellBack: items.reduce((s, i) => s + i.count * i.product.bid, 0),
+      cheapest: items.length === 0 ? cheapest : undefined,
     };
   }
+
+  // By the gram. The workmanship tier depends on the amount bought, which
+  // depends on the workmanship, so settle it in a couple of passes.
+  let fee = feeFor(products, product, budget / product.ask, typedFee);
+  let grams = budget / (product.ask + fee.perGram);
+  for (let i = 0; i < 3 && fee.source === 'live'; i++) {
+    const next = feeFor(products, product, grams, typedFee);
+    if (next.perGram === fee.perGram) break;
+    fee = next;
+    grams = budget / (product.ask + fee.perGram);
+  }
+  return {
+    ...base, mode: 'grams', items: [], grams, pieces: 0, spent: budget, left: 0,
+    workmanship: grams * fee.perGram, fee, sellBack: grams * product.bid,
+  };
+}
+
+/** Validate the form and, when it is complete, price it. */
+export function calculate(form: FormState, products: GoldProduct[]): { errors: FieldErrors; result: CalculationResult | null } {
+  const errors = validate(form, products);
+  const product = findProduct(products, form.productId);
+  if (Object.keys(errors).length > 0 || !product) return { errors, result: null };
+  const typedFee = parseNumber(form.fee);
+  const result = form.calcType === 'goldToMoney'
+    ? goldToMoney(product, products, parseNumber(form.pieces)!, parseNumber(form.weight) ?? 1, typedFee)
+    : moneyToGold(product, products, parseNumber(form.budget)!, form.buyMode, typedFee);
+  return { errors, result };
 }
