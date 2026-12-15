@@ -1,85 +1,190 @@
-// Shared UI primitives: one line-icon set (24px grid, 1.5 stroke) and the
-// hallmark tag used wherever a gold karat is shown.
+'use client';
 
-const PATHS = {
-  refresh: ['M20 11a8 8 0 0 0-14.6-4.5L4 8', 'M4 3.5V8h4.5', 'M4 13a8 8 0 0 0 14.6 4.5L20 16', 'M20 20.5V16h-4.5'],
-  history: ['M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5', 'M3.5 3.5v5h5', 'M12 7.5V12l3 2'],
-  share: ['M8.2 10.9l7.6-4.3', 'M8.2 13.1l7.6 4.3'],
-  sun: ['M12 2.5v2', 'M12 19.5v2', 'M4.6 4.6l1.4 1.4', 'M18 18l1.4 1.4', 'M2.5 12h2', 'M19.5 12h2', 'M4.6 19.4L6 18', 'M18 6l1.4-1.4'],
-  moon: ['M20 14.6A8 8 0 1 1 9.4 4a6.5 6.5 0 0 0 10.6 10.6z'],
-  copy: ['M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'],
-  bookmark: ['M6.5 4h11v16l-5.5-3.8L6.5 20z'],
-  close: ['M6 6l12 12', 'M18 6L6 18'],
-  arrowBack: ['M19 12H5', 'M11 6l-6 6 6 6'],
-  info: ['M12 11v5', 'M12 8h.01'],
-  alert: ['M12 4l9.5 16h-19z', 'M12 10v4', 'M12 17h.01'],
-  external: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'],
-} as const;
+// Small pieces the tools are built from.
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useRoll } from '@/hooks/useRoll';
+import { caretAfter, groupDigits } from '@/lib/numbers';
+import type { GoldKarat } from '@/lib/types';
+import { useApp } from './AppProvider';
+import { Icon } from './icons';
 
-export type IconName = keyof typeof PATHS;
-
-const EXTRA: Partial<Record<IconName, React.ReactNode>> = {
-  share: (
-    <>
-      <circle cx="18" cy="5" r="2.5" />
-      <circle cx="6" cy="12" r="2.5" />
-      <circle cx="18" cy="19" r="2.5" />
-    </>
-  ),
-  sun: <circle cx="12" cy="12" r="4" />,
-  copy: <rect x="8" y="8" width="12" height="12" rx="2" />,
-  info: <circle cx="12" cy="12" r="9" />,
-};
-
-interface IconProps {
-  name: IconName;
-  size?: number;
-  className?: string;
-  /** Mirror in right-to-left layouts (arrows, chevrons). */
-  directional?: boolean;
+/** The stamp struck on gold, with its karat. */
+export function Hallmark({ karat }: Readonly<{ karat: GoldKarat }>) {
+  return <span className="hallmark">{karat.toUpperCase()}</span>;
 }
 
-export function Icon({ name, size = 16, className, directional }: Readonly<IconProps>) {
-  const cls = ['icon', directional ? 'icon-directional' : '', className ?? ''].filter(Boolean).join(' ');
+export const useKaratName = () => {
+  const { t } = useApp();
+  return (k: GoldKarat) => t(`عيار ${k.replace('k', '')}`, k.toUpperCase());
+};
+
+/** A "?" that opens a short explanation. */
+export function Help({ children, className = '' }: Readonly<{ children: React.ReactNode; className?: string }>) {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLSpanElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+
   return (
-    <svg
-      className={cls}
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {EXTRA[name]}
-      {PATHS[name].map(d => <path key={d} d={d} />)}
-    </svg>
+    <span ref={root} className={`help ${className}`}>
+      <button type="button" className="help-button" aria-label={t('شرح', 'Help')} aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
+        <span>{t('؟', '?')}</span>
+      </button>
+      <span id={id} role="status">{open && <span className="bubble">{children}</span>}</span>
+    </span>
   );
 }
 
-export type Karat = '18' | '21' | '24';
-
-/** Work out the karat from a product id or name. Ingots and ounces are 24K, pounds are 21K. */
-export function karatOf(idOrName: string | undefined | null): Karat | null {
-  if (!idOrName) return null;
-  const s = idOrName.toLowerCase();
-  const m = /(18|21|24)\s*k/.exec(s);
-  if (m) return m[1] as Karat;
-  if (/ingot|ounce|سبيكة|أونصة/.test(s)) return '24';
-  if (/pound|جنيه/.test(s)) return '21';
-  return null;
+interface NumberInputProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  unit?: string;
+  placeholder?: string;
+  help?: React.ReactNode;
 }
 
-/** The hallmark: a small struck stamp with the karat number, the app's signature detail. */
-export function Hallmark({ karat, label }: Readonly<{ karat: Karat; label?: string }>) {
+/** The text box itself: groups thousands as you type and keeps the cursor in place. */
+function NumberBox({ id, value, onChange, placeholder, whole }: Readonly<{
+  id: string; value: string; onChange: (v: string) => void; placeholder?: string; whole?: boolean;
+}>) {
+  const ref = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+  const [, redraw] = useState(0);
+
+  useLayoutEffect(() => {
+    if (caret.current === null || document.activeElement !== ref.current) return;
+    ref.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  });
+
   return (
-    <span className="hallmark" aria-label={label}>
-      <span className="hallmark-num">{karat}</span>
-      <span className="hallmark-k">K</span>
-    </span>
+    // Numbers run left to right in Arabic too, or the cursor lands on the wrong side.
+    <input ref={ref} id={id} dir={value ? 'ltr' : undefined} inputMode={whole ? 'numeric' : 'decimal'} autoComplete="off" maxLength={18}
+      value={groupDigits(value)} placeholder={placeholder}
+      onChange={e => {
+        const next = groupDigits(whole ? e.target.value.split('.')[0]! : e.target.value);
+        caret.current = caretAfter(e.target.value, e.target.selectionStart ?? next.length, next);
+        redraw(n => n + 1);
+        onChange(next);
+      }} />
+  );
+}
+
+export function NumberInput({ label, value, onChange, unit, placeholder, help }: Readonly<NumberInputProps>) {
+  const id = useId();
+  return (
+    <div className="field">
+      <span className="field-label"><label htmlFor={id}>{label}</label>{help && <Help>{help}</Help>}</span>
+      <span className={unit ? 'input has-unit' : 'input'}>
+        <NumberBox id={id} value={value} onChange={onChange} placeholder={placeholder} />
+        {unit && <span className="input-unit">{unit}</span>}
+      </span>
+    </div>
+  );
+}
+
+export function Stepper({ label, value, onChange, whole }: Readonly<{ label: string; value: string; onChange: (v: string) => void; whole?: boolean }>) {
+  const { t } = useApp();
+  const id = useId();
+  const n = Number(value.replace(/,/g, '')) || 0;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="stepper">
+        <button type="button" aria-label={t('قطعة أقل', 'One less')} disabled={n <= 1} onClick={() => onChange(groupDigits(String(Math.max(1, n - 1))))}>−</button>
+        <NumberBox id={id} value={value} onChange={onChange} whole={whole} />
+        <button type="button" aria-label={t('قطعة أكثر', 'One more')} onClick={() => onChange(groupDigits(String(n + 1)))}>+</button>
+      </div>
+    </div>
+  );
+}
+
+export interface Option<T> { value: T; label: string }
+
+export function Segmented<T extends string>({ label, options, value, onChange, help }: Readonly<{
+  label: string; options: Option<T>[]; value: T; onChange: (v: T) => void; help?: React.ReactNode;
+}>) {
+  return (
+    <div className="field">
+      <span className="field-label"><span>{label}</span>{help && <Help>{help}</Help>}</span>
+      <div className="segmented" role="group" aria-label={label}>
+        {options.map(o => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}
+      </div>
+    </div>
+  );
+}
+
+export function Chips({ label, options, value, onChange }: Readonly<{ label: string; options: Option<number>[]; value: number; onChange: (v: number) => void }>) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {options.map(o => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}
+    </div>
+  );
+}
+
+/** A figure that rolls to its new value. `decimals` defaults to the currency's. */
+export function Roll({ value, decimals }: Readonly<{ value: number; decimals?: number }>) {
+  const { money, market, ready, isBoard } = useApp();
+  const shown = useRoll(value, `${market}${ready}${isBoard}`);
+  return <span className="num">{money(shown, decimals)}</span>;
+}
+
+/** The answer on the gold plate. Screen readers hear the final figure only. */
+export function Answer({ value, decimals, unit }: Readonly<{ value: number; decimals?: number; unit: string }>) {
+  const { money } = useApp();
+  return (
+    <p className="answer">
+      <span aria-hidden="true"><Roll value={value} decimals={decimals} /></span>
+      <span className="sr-only" aria-live="polite">{money(value, decimals)}</span>
+      {' '}<span className="answer-unit">{unit}</span>
+    </p>
+  );
+}
+
+export function Line({ label, children, strong }: Readonly<{ label: React.ReactNode; children: React.ReactNode; strong?: boolean }>) {
+  return <div className={strong ? 'line line-strong' : 'line'}><dt>{label}</dt><dd>{children}</dd></div>;
+}
+
+/** A panel over the page: from the bottom on phones, centred on larger screens. */
+export function Sheet({ open, onClose, title, children }: Readonly<{ open: boolean; onClose: () => void; title: React.ReactNode; children: React.ReactNode }>) {
+  const { t } = useApp();
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+    document.documentElement.classList.toggle('no-scroll', open);
+    return () => document.documentElement.classList.remove('no-scroll');
+  }, [open]);
+
+  return (
+    <dialog ref={ref} className="sheet" aria-labelledby={titleId} onClose={onClose}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      {open && (
+        <div className="sheet-inner">
+          <div className="sheet-head">
+            <h2 id={titleId}>{title}</h2>
+            <button type="button" className="icon-button" aria-label={t('إغلاق', 'Close')} onClick={onClose}><Icon name="close" size={20} /></button>
+          </div>
+          {children}
+        </div>
+      )}
+    </dialog>
   );
 }

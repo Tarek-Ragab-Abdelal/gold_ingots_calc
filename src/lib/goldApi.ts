@@ -1,12 +1,15 @@
-// Fetches prices. The dealer's own board (BTC) is the only accurate source and
-// answers in about a second, so it goes first with a short timeout. If it is
-// down, an estimate is built from the world gold price and the dollar rate.
-import { ApiError, type GoldKarat, type GoldProduct, type PriceSnapshot } from './types';
+// Fetches prices.
+// - Egypt: the board of its largest bullion dealer (BTC), the only accurate local
+//   source. If it can't be reached, an estimate from the world gold price.
+// - Everywhere else: the US gold price converted at today's exchange rate.
+import { MARKETS, type MarketId } from './markets';
+import { ApiError, type GoldKarat, type GoldProduct, type PriceSnapshot, type WorldPrices } from './types';
 
 const TIMEOUT_MS = 6000;
 const TROY_OUNCE_G = 31.1034768;
 const PRICES_KEY = 'goldPricesV2';
-const RATE_KEY = 'usdEgpRate';
+const WORLD_KEY = 'worldPricesV1';
+const HOUR = 60 * 60 * 1000;
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const ctrl = new AbortController();
@@ -20,7 +23,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   }
 }
 
-interface BtcRow { formatted_name?: string; name?: string; ask: string | number; bid: string | number }
+export interface BtcRow { formatted_name?: string; name?: string; ask: string | number; bid: string | number }
 interface BtcResponse { success: boolean; data?: { obj?: { table?: BtcRow[] } } }
 
 const num = (v: string | number) => Number.parseFloat(String(v));
@@ -72,7 +75,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Gram products first (24K, 21K, 18K), then pieces from lightest to heaviest. */
 function sortProducts(products: GoldProduct[]): GoldProduct[] {
-  const order: Record<string, number> = { '24k_gold': 0, '21k_gold': 1, '18k_gold': 2 };
+  const order: Record<string, number> = { '24k_gold': 0, '22k_gold': 1, '21k_gold': 2, '18k_gold': 3 };
   return [...products].sort((a, b) => {
     if (a.kind !== b.kind) return a.kind === 'gram' ? -1 : 1;
     if (a.kind === 'gram') return (order[a.id] ?? 9) - (order[b.id] ?? 9);
@@ -89,6 +92,11 @@ export async function fetchFromBtc(): Promise<GoldProduct[]> {
   });
   const rows = data?.data?.obj?.table;
   if (!data?.success || !Array.isArray(rows)) throw new ApiError('Unexpected BTC response', 'btc');
+  return productsFromBtc(rows);
+}
+
+/** BTC's rows as the app's products, in display order. */
+export function productsFromBtc(rows: BtcRow[]): GoldProduct[] {
   const seen = new Set<string>();
   const products = rows.map(mapBtcRow).filter((p): p is GoldProduct => {
     if (!p || seen.has(p.id)) return false;
@@ -101,62 +109,64 @@ export async function fetchFromBtc(): Promise<GoldProduct[]> {
   return sortProducts(with18k(products));
 }
 
-/** USD to EGP, from two free sources. */
-export async function fetchUsdEgp(): Promise<number> {
-  const sources: Array<[string, (d: any) => number | undefined]> = [
-    ['https://open.er-api.com/v6/latest/USD', d => d?.rates?.EGP],
-    ['https://api.exchangerate-api.com/v4/latest/USD', d => d?.rates?.EGP],
-  ];
-  for (const [url, pick] of sources) {
+/** Local currency per dollar for every currency, from two free sources. */
+async function fetchRates(): Promise<Record<string, number>> {
+  for (const url of ['https://open.er-api.com/v6/latest/USD', 'https://api.exchangerate-api.com/v4/latest/USD']) {
     try {
-      const rate = pick(await fetchJson(url));
-      if (rate && rate > 0) {
-        storeRate(rate);
-        return rate;
+      const rates = (await fetchJson<{ rates?: Record<string, number> }>(url))?.rates;
+      if (rates && rates.EGP! > 0) {
+        return Object.fromEntries(Object.values(MARKETS).map(m => [m.currency, rates[m.currency]!]).filter(([, r]) => Number(r) > 0));
       }
     } catch { /* try the next one */ }
   }
   throw new ApiError('No exchange rate source answered', 'fx');
 }
 
-/**
- * Estimate from the world gold price. Local prices run a little above this,
- * so the board says it is an estimate. No pieces: their prices are unknown.
- */
-export async function fetchFromSpot(usdEgp?: number): Promise<GoldProduct[]> {
-  const [gold, rate] = await Promise.all([
+/** The world gold price. Exchange rates move once a day, so recent ones are reused. */
+export async function fetchWorld(known?: WorldPrices | null): Promise<WorldPrices> {
+  const ratesAt = getStoredWorld()?.ratesAt ?? 0;
+  const reuse = known && Date.now() - ratesAt < 6 * HOUR;
+  const [gold, rates] = await Promise.all([
     fetchJson<{ price?: number }>('https://api.gold-api.com/price/XAU'),
-    usdEgp ? Promise.resolve(usdEgp) : fetchUsdEgp(),
+    reuse ? known.rates : fetchRates(),
   ]);
   if (!gold?.price || gold.price <= 0) throw new ApiError('No world gold price', 'spot');
-  const g24 = (gold.price / TROY_OUNCE_G) * rate;
-  const gram = (karat: GoldKarat, name: string, purity: number): GoldProduct => ({
-    id: `${karat}_gold`, name, karat, kind: 'gram', weight: 1,
-    ask: round2(g24 * purity), bid: round2(g24 * purity), estimated: true,
-  });
-  return [gram('24k', '24K Gold', 1), gram('21k', '21K Gold', 0.875), gram('18k', '18K Gold', 0.75)];
+  const world: WorldPrices = { xau: gold.price, rates, fetchedAt: Date.now() };
+  write(WORLD_KEY, { ...world, ratesAt: reuse ? ratesAt : world.fetchedAt });
+  return world;
 }
 
-/** BTC first; the world-price estimate only if BTC fails. */
-export async function fetchPrices(): Promise<PriceSnapshot> {
-  try {
-    const products = await fetchFromBtc();
-    const snap: PriceSnapshot = { products, source: 'btc', fetchedAt: Date.now() };
-    storeSnapshot(snap);
-    return snap;
-  } catch (btcError) {
-    console.warn('BTC prices unavailable:', btcError);
-  }
-  try {
-    const products = await fetchFromSpot(getStoredRate()?.rate);
-    const snap: PriceSnapshot = { products, source: 'spot', fetchedAt: Date.now() };
-    // Don't let an estimate overwrite real dealer prices in the cache.
-    if (getStoredSnapshot()?.source !== 'btc') storeSnapshot(snap);
-    return snap;
-  } catch (spotError) {
-    console.warn('World gold price unavailable:', spotError);
-  }
-  throw new ApiError('Failed to fetch from all sources', 'all_sources');
+export async function fetchBoard(): Promise<PriceSnapshot> {
+  const snap: PriceSnapshot = { products: await fetchFromBtc(), source: 'btc', fetchedAt: Date.now() };
+  write(PRICES_KEY, snap);
+  return snap;
+}
+
+const PURITY: Record<GoldKarat, number> = { '24k': 1, '22k': 22 / 24, '21k': 21 / 24, '18k': 18 / 24 };
+
+/**
+ * Gram prices in a country's currency from the world price. Before workmanship
+ * and tax, and with no pieces: their local prices are unknown.
+ */
+export function worldSnapshot(world: WorldPrices, market: MarketId): PriceSnapshot {
+  const g24 = (world.xau / TROY_OUNCE_G) * (world.rates[MARKETS[market].currency] ?? Number.NaN);
+  // 22K is common in the Gulf but not sold in Egypt.
+  const karats: GoldKarat[] = market === 'eg' ? ['24k', '21k', '18k'] : ['24k', '22k', '21k', '18k'];
+  const products = karats.map((karat): GoldProduct => ({
+    id: `${karat}_gold`, name: `${karat.toUpperCase()} Gold`, karat, kind: 'gram', weight: 1,
+    ask: g24 * PURITY[karat], bid: g24 * PURITY[karat], estimated: true,
+  }));
+  return { products, source: 'spot', fetchedAt: world.fetchedAt };
+}
+
+/**
+ * The prices to show in a country. In Egypt BTC's board always wins, unless BTC
+ * can't be reached, the last board is over an hour old and the world price is newer.
+ */
+export function snapshotFor(market: MarketId, board: PriceSnapshot, world: WorldPrices, boardDown: boolean, now: number): PriceSnapshot {
+  if (market !== 'eg') return worldSnapshot(world, market);
+  const tooOld = now - board.fetchedAt > HOUR;
+  return boardDown && tooOld && world.fetchedAt > board.fetchedAt ? worldSnapshot(world, 'eg') : board;
 }
 
 // ── local cache ───────────────────────────────────────────────
@@ -175,14 +185,13 @@ function write(key: string, value: unknown) {
   } catch { /* storage full or blocked */ }
 }
 
-export function getStoredSnapshot(): PriceSnapshot | null {
+/** The last BTC board fetched on this device. */
+export function getStoredBoard(): PriceSnapshot | null {
   const s = read<PriceSnapshot>(PRICES_KEY);
-  return s && Array.isArray(s.products) && s.products.length > 0 && typeof s.fetchedAt === 'number' ? s : null;
+  return s && s.source === 'btc' && Array.isArray(s.products) && s.products.length > 0 && typeof s.fetchedAt === 'number' ? s : null;
 }
-function storeSnapshot(s: PriceSnapshot) { write(PRICES_KEY, s); }
 
-export function getStoredRate(): { rate: number; at: number } | null {
-  const r = read<{ rate: number; at: number }>(RATE_KEY);
-  return r && r.rate > 0 ? r : null;
+export function getStoredWorld(): (WorldPrices & { ratesAt: number }) | null {
+  const w = read<WorldPrices & { ratesAt: number }>(WORLD_KEY);
+  return w && w.xau > 0 && w.rates?.EGP! > 0 && typeof w.fetchedAt === 'number' ? w : null;
 }
-function storeRate(rate: number) { write(RATE_KEY, { rate, at: Date.now() }); }

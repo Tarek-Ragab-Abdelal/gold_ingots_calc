@@ -5,6 +5,10 @@ on:
     branches:
       - master
   workflow_dispatch:
+  # Rebuild a few times a day, so search engines see recent prices in the pages.
+  # Visitors always get live prices, whatever this does.
+  schedule:
+    - cron: '17 */6 * * *'
 
 permissions:
   contents: read
@@ -37,6 +41,11 @@ jobs:
 
       - name: Test pricing logic
         run: npm test
+
+      # A source that is down keeps its last saved prices; this never stops a deploy.
+      - name: Refresh the prices in the pages
+        run: npm run prices
+        continue-on-error: true
 
       - name: Build Next.js static export
         run: npm run build

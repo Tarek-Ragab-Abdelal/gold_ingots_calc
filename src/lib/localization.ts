@@ -5,6 +5,7 @@ import type { Language } from './types';
 const AR: Record<string, string> = {
   // products
   '24K Gold': 'ذهب عيار 24',
+  '22K Gold': 'ذهب عيار 22',
   '21K Gold': 'ذهب عيار 21',
   '18K Gold': 'ذهب عيار 18',
   'Gold Pound': 'جنيه ذهب',
@@ -15,24 +16,14 @@ const AR: Record<string, string> = {
   'EGP': 'ج.م',
   'g': 'جم',
   'per gram': 'للجرام',
-  // validation
-  'Choose a product': 'اختر منتجاً',
-  'Enter how many': 'أدخل العدد',
-  'Enter a number above 0': 'أدخل رقماً أكبر من صفر',
-  'Enter a whole number': 'أدخل عدداً صحيحاً',
-  'Enter the weight': 'أدخل الوزن',
-  'Enter an amount': 'أدخل المبلغ',
-  'Enter 0 or more': 'أدخل صفراً أو أكثر',
-  // toasts
-  'Prices updated': 'تم تحديث الأسعار',
-  'Could not update prices': 'تعذّر تحديث الأسعار',
-  'Saved': 'تم الحفظ',
-  'Copied': 'تم النسخ',
-  'Could not copy': 'تعذّر النسخ',
-  'Link copied': 'تم نسخ الرابط',
-  'Fix the highlighted fields': 'راجع الحقول المحددة',
-  'Nothing to save: the budget buys no gold': 'لا شيء للحفظ: المبلغ لا يشتري ذهباً',
 };
+
+/** Arabic counts: one hour, two hours (its own word), 3 to 10 plural, then singular again. */
+function arCount(n: number, one: string, two: string, few: string): string {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  return `${n} ${n <= 10 ? few : one}`;
+}
 
 export class LocalizationService {
   private lang: Language;
@@ -72,6 +63,12 @@ export class LocalizationService {
     return `${this.formatAmount(n)} ${this.translate('EGP')}`;
   }
 
+  /** Amounts that fit a small button: 250,000 in full, then "20 million". */
+  formatBrief(n: number): string {
+    if (n < 1e6) return this.formatNumber(n, 0);
+    return new Intl.NumberFormat(this.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  }
+
   formatNumber(n: number, digits = 2): string {
     if (!Number.isFinite(n)) return '--';
     return new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
@@ -97,10 +94,10 @@ export class LocalizationService {
     const min = Math.max(0, Math.round(ms / 60000));
     const ar = this.lang === 'ar';
     if (min < 1) return ar ? 'الآن' : 'just now';
-    if (min < 60) return ar ? `منذ ${min} دقيقة` : `${min} min ago`;
+    if (min < 60) return ar ? `منذ ${arCount(min, 'دقيقة', 'دقيقتين', 'دقائق')}` : `${min} min ago`;
     const h = Math.round(min / 60);
-    if (h < 24) return ar ? `منذ ${h} ساعة` : `${h} h ago`;
+    if (h < 24) return ar ? `منذ ${arCount(h, 'ساعة', 'ساعتين', 'ساعات')}` : `${h} h ago`;
     const d = Math.round(h / 24);
-    return ar ? `منذ ${d} يوم` : `${d} d ago`;
+    return ar ? `منذ ${arCount(d, 'يوم', 'يومين', 'أيام')}` : `${d} d ago`;
   }
 }
