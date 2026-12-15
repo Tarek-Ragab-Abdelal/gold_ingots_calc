@@ -196,3 +196,59 @@ export function calculate(form: FormState, products: GoldProduct[]): { errors: F
     : moneyToGold(product, products, parseNumber(form.budget)!, form.buyMode, typedFee);
   return { errors, result };
 }
+
+// ── is the shop's price fair? ────────────────────────────────
+export interface ShopCheck {
+  /** Raw gold value at today's gram price. */
+  goldValue: number;
+  /** What the shop asks on top of the gold. Negative: below the gold value. */
+  over: number;
+  overPerGram: number;
+  /** `over` as a percentage of the gold value. */
+  overPercent: number;
+  sellValue: number;
+  /** How far gold must rise before selling gets the money back. */
+  breakEvenPercent: number;
+}
+
+export function checkShopPrice(gram: GoldProduct, grams: number, price: number): ShopCheck | null {
+  if (!(grams > 0) || !(price > 0)) return null;
+  const goldValue = grams * gram.ask;
+  const over = price - goldValue;
+  const sellValue = grams * gram.bid;
+  return {
+    goldValue, over, overPerGram: over / grams, overPercent: (over / goldValue) * 100,
+    sellValue, breakEvenPercent: Math.max(0, (price / sellValue - 1) * 100),
+  };
+}
+
+// ── zakat ────────────────────────────────────────────────────
+export const NISAB_GRAMS = 85;
+export const ZAKAT_RATE = 0.025;
+
+export interface ZakatResult {
+  /** What a dealer would pay for the gold today. */
+  total: number;
+  nisab: number;
+  due: boolean;
+  zakat: number;
+  /** The same zakat paid in gold, per karat held. */
+  inGold: { karat: GoldProduct['karat']; grams: number }[];
+}
+
+/** Zakat on saved gold at today's sell prices: 2.5% once it is worth 85 g of the nisab karat. */
+export function zakatOn(products: GoldProduct[], grams: Partial<Record<GoldProduct['karat'], number>>, nisabKarat: '21k' | '24k'): ZakatResult | null {
+  const nisabGram = gramProductFor(products, nisabKarat);
+  if (!nisabGram) return null;
+  const held = products
+    .filter(p => p.kind === 'gram' && (grams[p.karat] ?? 0) > 0)
+    .map(p => ({ product: p, grams: grams[p.karat]! }));
+  const total = held.reduce((sum, h) => sum + h.grams * h.product.bid, 0);
+  const nisab = NISAB_GRAMS * nisabGram.bid;
+  const due = total > 0 && total >= nisab - EPS;
+  return {
+    total, nisab, due,
+    zakat: due ? total * ZAKAT_RATE : 0,
+    inGold: due ? held.map(h => ({ karat: h.product.karat, grams: h.grams * ZAKAT_RATE })) : [],
+  };
+}

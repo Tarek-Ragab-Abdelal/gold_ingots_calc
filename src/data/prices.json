@@ -1,0 +1,82 @@
+{
+  "board": {
+    "at": 1797341924948,
+    "rows": [
+      {
+        "formatted_name": "Gold Pound",
+        "ask": "47258.0",
+        "bid": "46458.0"
+      },
+      {
+        "formatted_name": "21K Gold",
+        "ask": "5858.8",
+        "bid": "5787.8"
+      },
+      {
+        "formatted_name": "24K/ Gold",
+        "ask": "6694.95",
+        "bid": "6613.82"
+      },
+      {
+        "formatted_name": "5 Gram Ingot",
+        "ask": "33782.0",
+        "bid": "33186.0"
+      },
+      {
+        "formatted_name": "10 Gram Ingot",
+        "ask": "67564.0",
+        "bid": "66372.0"
+      },
+      {
+        "formatted_name": "20 Gram Ingot",
+        "ask": "135047.0",
+        "bid": "132744.0"
+      },
+      {
+        "formatted_name": "Gold Ounce",
+        "ask": "209956.0",
+        "bid": "206437.0"
+      },
+      {
+        "formatted_name": "50 Gram Ingot",
+        "ask": "337043.0",
+        "bid": "331435.0"
+      },
+      {
+        "formatted_name": "100 Gram Ingot",
+        "ask": "674086.0",
+        "bid": "662871.0"
+      }
+    ]
+  },
+  "world": {
+    "at": 1797340192762,
+    "xau": 3707.820068,
+    "rates": {
+      "EGP": 54.257702,
+      "SAR": 3.75,
+      "AED": 3.6725,
+      "KWD": 0.313981,
+      "QAR": 3.64,
+      "BHD": 0.376,
+      "OMR": 0.384497,
+      "JOD": 0.709,
+      "IQD": 1519.328237,
+      "LBP": 89500,
+      "MAD": 10.222393,
+      "DZD": 139.058154,
+      "TND": 3.106127,
+      "LYD": 6.48942,
+      "TRY": 51.238054,
+      "USD": 1,
+      "GBP": 0.777627,
+      "EUR": 0.929898,
+      "INR": 92.272991,
+      "PKR": 276.799164,
+      "CAD": 1.442386,
+      "AUD": 1.547332,
+      "MYR": 4.173667,
+      "IDR": 18434.148331
+    }
+  }
+}

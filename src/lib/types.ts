@@ -1,15 +1,16 @@
 // Shared types for the gold calculator.
+import type { MarketId } from './markets';
+import type { Money } from './numbers';
 
 export type Language = 'en' | 'ar';
 export type Theme = 'light' | 'dark';
 export type CalculationType = 'goldToMoney' | 'moneyToGold';
 export type BuyMode = 'pieces' | 'grams';
-export type ToastType = 'info' | 'success' | 'warning' | 'error';
-export type GoldKarat = '18k' | '21k' | '24k';
+export type GoldKarat = '18k' | '21k' | '22k' | '24k';
 
 /**
  * A priced product.
- * - 'gram' products (21K, 24K, 18K) are priced per gram, before workmanship.
+ * - 'gram' products (18K, 21K, 22K, 24K) are priced per gram, before workmanship.
  * - 'piece' products (gold pound, ingots, ounce) are priced per piece, workmanship included.
  */
 export interface GoldProduct {
@@ -28,6 +29,13 @@ export interface GoldProduct {
   estimated?: boolean;
 }
 
+/** The world gold price in dollars per ounce, and what a dollar buys in each currency. */
+export interface WorldPrices {
+  xau: number;
+  rates: Record<string, number>;
+  fetchedAt: number;
+}
+
 /** One set of prices and where they came from. */
 export interface PriceSnapshot {
   products: GoldProduct[];
@@ -37,7 +45,20 @@ export interface PriceSnapshot {
   fetchedAt: number;
 }
 
-/** What the person typed. Kept as strings, like the inputs. */
+/** Everything typed into the four tools. Kept as strings, like the inputs. */
+export interface ToolInputs {
+  productId: string;
+  pieces: string;
+  weight: string;
+  /** Workmanship per gram; empty means use the live estimate. */
+  fee: Money;
+  budget: Money;
+  budgetBuys: 'ingots' | 'pounds';
+  shop: { karat: GoldKarat; weight: string; price: Money; quotedFee: Money; targetFee: Money };
+  zakat: { grams: Record<GoldKarat, string>; nisab: '21k' | '24k' };
+}
+
+/** One calculation, as the pricing functions and the saved list take it. */
 export interface FormState {
   calcType: CalculationType;
   productId: string;
@@ -111,7 +132,11 @@ export interface HistoryItem {
   karat: GoldKarat;
   /** The headline figure and its unit, as shown when it was saved. */
   value: number;
-  unit: 'EGP' | 'g' | 'pieces';
+  unit: string;
+  /** What `value` is. Items saved before this existed show the sell value. */
+  basis?: 'buy' | 'sell';
+  /** Missing on items saved before the app covered other countries: Egypt. */
+  market?: MarketId;
   /** Short description of the input, e.g. "1 × 8 g" or "100,000 EGP". */
   detail: string;
 }
