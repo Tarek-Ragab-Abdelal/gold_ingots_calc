@@ -1,9 +1,10 @@
 // Pure pricing logic. Every figure comes from the dealer's live prices:
 // - Pieces (pound, ingots, ounce) cost their quoted price, workmanship included,
 //   and sell back at their quoted buy-back price.
-// - Gold by the gram costs the gram price plus workmanship. The live workmanship
-//   is read off the dealer's own piece prices (piece price per gram minus the
-//   gram price). It is not refunded when you sell: you get the gram buy-back price.
+// - Gold by the gram costs the gram price plus workmanship, which falls as the
+//   piece gets heavier. It is read off the dealer's own piece prices (piece price
+//   per gram minus the gram price). It is not refunded when you sell: you get the
+//   gram buy-back price.
 import type {
   CalculationResult, FeeInfo, FieldErrors, FormState, GoldProduct,
   GoldToMoneyResult, MixItem, MoneyToGoldResult,
@@ -38,22 +39,69 @@ export function impliedFee(piece: GoldProduct, gram: GoldProduct | undefined): n
   return fee > 0 ? fee : 0;
 }
 
+// Usual workmanship per gram in Egypt, in EGP. Small pieces cost more to make per
+// gram, so it falls as the weight goes up. Where BTC lists a piece, its live price
+// wins; these figures give the sizes it doesn't list (by ratio) and stand in for
+// all of them when its board can't be reached.
+const USUAL_24K: [grams: number, perGram: number][] = [[1, 185], [2.5, 110], [5, 85], [10, 82], [20, 80], [31.1034768, 79], [50, 77], [100, 71]];
+const USUAL_21K: [grams: number, perGram: number][] = [[2, 85], [4, 80], [8, 75]];
+const USUAL_18K_SHARE = 0.02;
+
+type Curve = [grams: number, perGram: number][];
+
+/** The workmanship at a weight, sliding between the known weights around it. */
+function readCurve(curve: Curve, grams: number): number {
+  const i = curve.findIndex(([w]) => w >= grams - EPS);
+  if (i === 0) return curve[0]![1];
+  if (i < 0) return curve[curve.length - 1]![1];
+  const [w0, f0] = curve[i - 1]!;
+  const [w1, f1] = curve[i]!;
+  return f0 + (f1 - f0) * Math.min(1, Math.log(grams / w0) / Math.log(w1 / w0));
+}
+
+/** 24K: BTC's ingots, plus the lighter sizes it doesn't list. */
+function curve24(products: GoldProduct[]): Curve {
+  const gram = gramProductFor(products, '24k');
+  const live = piecesOf(products, '24k').map((p): Curve[number] => [p.weight, impliedFee(p, gram) ?? 0]);
+  if (live.length === 0) return USUAL_24K;
+  const [lightest, fee] = live[0]!;
+  const scale = fee / readCurve(USUAL_24K, lightest);
+  return [...USUAL_24K.filter(([w]) => w < lightest - EPS).map(([w, f]): Curve[number] => [w, f * scale]), ...live];
+}
+
+/** 21K: BTC's gold pound (8 g), falling with weight the way ingots do. */
+function curve21(products: GoldProduct[]): Curve {
+  const ingots = curve24(products);
+  const pound = piecesOf(products, '21k')[0];
+  const coins = pound ? USUAL_21K.map(([w, f]): Curve[number] => [w, (f / 75) * (impliedFee(pound, gramProductFor(products, '21k')) ?? 0)]) : USUAL_21K;
+  const like = ([w, f]: Curve[number], [w2]: Curve[number]): Curve[number] => {
+    const base = readCurve(ingots, w);
+    return [w2, base > 0 ? (f * readCurve(ingots, w2)) / base : f];
+  };
+  const first = coins[0]!;
+  const last = coins[coins.length - 1]!;
+  return [
+    ...ingots.filter(([w]) => w < first[0]).map(x => like(first, x)),
+    ...coins,
+    ...ingots.filter(([w]) => w > last[0]).map(x => like(last, x)),
+  ];
+}
+
 /**
- * Live workmanship per gram for gold bought by the gram, read from the closest
- * piece the dealer sells: the heaviest piece no heavier than the gold, or the
- * lightest piece if the gold is lighter than all of them.
+ * Estimated workmanship per gram for gold bought by the gram, from the weight of
+ * each piece. Unknown outside Egypt.
  */
-export function liveFee(products: GoldProduct[], gram: GoldProduct, gramsPerPiece: number): FeeInfo {
-  const pieces = piecesOf(products, gram.karat);
-  if (pieces.length === 0) return { perGram: 0, source: 'none' };
-  const fit = [...pieces].reverse().find(p => p.weight <= gramsPerPiece + EPS) ?? pieces[0]!;
-  const fee = impliedFee(fit, gram);
-  return fee === null ? { perGram: 0, source: 'none' } : { perGram: fee, source: 'live', basis: fit.name };
+export function estimateFee(products: GoldProduct[], gram: GoldProduct, gramsPerPiece: number): FeeInfo {
+  const live = products.some(p => p.kind === 'piece');
+  if (!live && !gram.usualFees) return { perGram: 0, source: 'none' };
+  const source = live ? 'live' : 'usual';
+  if (gram.karat === '18k') return { perGram: gram.ask * USUAL_18K_SHARE, source: 'usual' };
+  return { perGram: readCurve(gram.karat === '24k' ? curve24(products) : curve21(products), gramsPerPiece), source };
 }
 
 function feeFor(products: GoldProduct[], gram: GoldProduct, gramsPerPiece: number, typed: number | null): FeeInfo {
   if (typed !== null && typed >= 0) return { perGram: typed, source: 'custom' };
-  return liveFee(products, gram, gramsPerPiece);
+  return estimateFee(products, gram, gramsPerPiece);
 }
 
 // ── validation ───────────────────────────────────────────────
@@ -173,9 +221,9 @@ export function moneyToGold(product: GoldProduct, products: GoldProduct[], budge
   // depends on the workmanship, so settle it in a couple of passes.
   let fee = feeFor(products, product, budget / product.ask, typedFee);
   let grams = budget / (product.ask + fee.perGram);
-  for (let i = 0; i < 3 && fee.source === 'live'; i++) {
+  for (let i = 0; i < 8 && fee.source !== 'custom' && fee.source !== 'none'; i++) {
     const next = feeFor(products, product, grams, typedFee);
-    if (next.perGram === fee.perGram) break;
+    if (Math.abs(next.perGram - fee.perGram) < 0.005) break;
     fee = next;
     grams = budget / (product.ask + fee.perGram);
   }

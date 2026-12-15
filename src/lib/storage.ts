@@ -85,12 +85,18 @@ function isForm(f: unknown): f is FormState {
     && typeof x.fee === 'string' && typeof x.budget === 'string' && (x.buyMode === 'pieces' || x.buyMode === 'grams');
 }
 
+/** Ingots used to be products of their own. Now they are 24K gold of the same weight, at the same price. */
+function byWeight(productId: string, weight: string): { productId: string; weight: string } {
+  const grams = productId === 'gold_ounce' ? '31.1035' : /^ingot_([\d.]+)$/.exec(productId)?.[1];
+  return grams ? { productId: '24k_gold', weight: grams } : { productId, weight };
+}
+
 /** Put one calculation (saved, or from the old app) into the tools' inputs. */
 export function applyForm(inputs: ToolInputs, form: FormState, market: MarketId): ToolInputs {
   if (form.calcType === 'moneyToGold') {
     return { ...inputs, budget: { value: form.budget, market }, budgetBuys: /21|pound/.test(form.productId) ? 'pounds' : 'ingots' };
   }
-  return { ...inputs, productId: form.productId, pieces: form.pieces, weight: form.weight, fee: { value: form.fee, market } };
+  return { ...inputs, ...byWeight(form.productId, form.weight), pieces: form.pieces, fee: { value: form.fee, market } };
 }
 
 /** Saved inputs, checked field by field: one bad value falls back to its default. */
@@ -101,9 +107,8 @@ export function sanitizeInputs(raw: unknown): ToolInputs {
   const money = (v: any, or: ToolInputs['fee']) => (v && typeof v.value === 'string' && isMarket(v.market) ? { value: text(v.value, ''), market: v.market } : or);
   const karats: GoldKarat[] = ['24k', '22k', '21k', '18k'];
   return {
-    productId: text(x.productId, d.productId),
+    ...byWeight(text(x.productId, d.productId), text(x.weight, d.weight)),
     pieces: text(x.pieces, d.pieces),
-    weight: text(x.weight, d.weight),
     fee: money(x.fee, d.fee),
     budget: money(x.budget, d.budget),
     budgetBuys: x.budgetBuys === 'pounds' ? 'pounds' : 'ingots',

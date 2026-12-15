@@ -6,13 +6,13 @@ import { Icon } from './icons';
 
 const STEPS: Record<Language, { tool: ToolId; text: string }[]> = {
   ar: [
-    { tool: 'value', text: 'اختر المنتج واكتب العدد والوزن. ترى ما ستدفعه اليوم بالمصنعية، وما ستحصل عليه لو بعته، والفرق بينهما. السبائك والجنيهات تُحسب بسعر القطعة نفسها.' },
+    { tool: 'value', text: 'اختر المنتج واكتب العدد والوزن. ترى ما ستدفعه اليوم بالمصنعية، وما ستحصل عليه لو بعته، والفرق بينهما. المصنعية للجرام تقل كلما زاد وزن القطعة، ويمكنك كتابة رقم التاجر بدلاً منها.' },
     { tool: 'budget', text: 'اكتب المبلغ واختر سبائك أو جنيهات. نعرض القطع التي تعطيك أكبر وزن، والباقي معك، وقيمتها لو بعتها اليوم.' },
     { tool: 'shop', text: 'اكتب عيار القطعة ووزنها والسعر الذي طلبه المحل. ترى ما تدفعه فوق قيمة الذهب، مقارنةً بمصنعية السبائك والجنيه. إذا ذكر المحل المصنعية فاكتبها لترى ما يتبقى من ضريبة ودمغة وربح.' },
     { tool: 'zakat', text: 'اكتب وزن الذهب المدّخر من كل عيار إذا مر عليه عام هجري. نقارنه بالنصاب ونحسب 2.5% منه بالنقود أو بالذهب.' },
   ],
   en: [
-    { tool: 'value', text: 'Pick a product and enter the pieces and weight. You see what you would pay today with workmanship, what you would get if you sold, and the difference. Ingots and gold pounds use their own piece price.' },
+    { tool: 'value', text: 'Pick a product and enter the pieces and weight. You see what you would pay today with workmanship, what you would get if you sold, and the difference. Workmanship per gram falls as the piece gets heavier, and you can type the dealer’s figure instead.' },
     { tool: 'budget', text: 'Enter an amount and choose ingots or gold pounds. We show the pieces that give you the most gold, what is left over, and what they would sell for today.' },
     { tool: 'shop', text: 'Enter the karat, weight and the price the shop asked for. You see what you pay above the gold, next to the workmanship on ingots and pounds. If the shop quotes its workmanship, enter it to see what is left as tax, stamp and margin.' },
     { tool: 'zakat', text: 'Enter the weight of saved gold in each karat once a lunar year has passed. We compare it with the nisab and work out 2.5%, in cash or in gold.' },

@@ -77,7 +77,7 @@ A push to `master` deploys to GitHub Pages. The same workflow also runs every 6 
 
 The browser fetches prices on arrival and every 5 minutes. If nothing answers, the last saved prices are shown with a notice.
 
-Workmanship is worked out from BTC's piece prices: the piece price, less its weight at the gram price. It can be overridden per gram.
+Workmanship per gram falls as a piece gets heavier. From 5 g up it is worked out from BTC's ingots (the piece price, less its weight at the gram price) and slides between their weights. BTC lists nothing under 5 g, so 1 g and 2.5 g keep their usual ratio to the 5 g rate (`USUAL_24K` in `calculator.ts`). 21K starts from the gold pound and falls the same way; 18K is 2% of the gram price. People can type their own figure.
 
 ### BTC API endpoint
 
