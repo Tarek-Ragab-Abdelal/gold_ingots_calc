@@ -8,8 +8,8 @@ type Copy = Record<Language, [title: string, description: string]>;
 
 const COPY: Record<PageId, Copy> = {
   home: {
-    ar: ['حاسبة الذهب: سعر الذهب اليوم في مصر عيار 21 و24 و18', 'احسب قيمة ذهبك بأسعار اليوم: سعر الشراء والبيع بالمصنعية، وأفضل سبائك لميزانيتك، وفحص سعر المحل، وزكاة الذهب. مجاناً وبدون حساب.'],
-    en: ['Gold Calculator: today’s gold price in Egypt, 21K, 24K and 18K', 'Value your gold at today’s prices: buy and sell value with workmanship, the best ingots for your budget, a shop price check and gold zakat. Free, no account.'],
+    ar: ['سعر الذهب اليوم في مصر BTC عيار 21 و24 | حاسبة الذهب', 'سعر الذهب اليوم في مصر من لوحة BTC: عيار 24 و21 و18 والسبائك والجنيه الذهب، مع حاسبة لسعر الشراء بالمصنعية وسعر البيع وزكاة الذهب. مجاناً وبدون حساب.'],
+    en: ['BTC gold price today in Egypt, 21K and 24K | Gold Calculator', 'Today’s BTC gold prices in Egypt for 24K, 21K, 18K, ingots and gold pounds, with a calculator for buy price with workmanship, sell value and zakat. Free.'],
   },
   value: {
     ar: ['احسب سعر الذهب اليوم بالمصنعية في مصر | حاسبة الذهب', 'اكتب الوزن والعيار لتعرف سعر شراء الذهب اليوم بالمصنعية وسعر بيعه. عيار 21 و24 و18 والجنيه الذهب وسبائك BTC من 5 إلى 100 جرام.'],
@@ -110,6 +110,6 @@ export function appJsonLd(lang: Language): string {
     inLanguage: lang,
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: 0, priceCurrency: 'EGP' },
-    author: { '@type': 'Person', name: 'Tarek Ragab', url: 'https://tarekragab.com' },
+    author: { '@type': 'Person', name: 'Tarek Ragab', url: 'https://www.tarekragab.com/' },
   });
 }

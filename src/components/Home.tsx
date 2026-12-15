@@ -17,6 +17,7 @@ import { Line, Roll, useKaratName } from './ui';
 export default function Home() {
   const { t, lang, loc, market, currency, money, moneyShort, products, isBoard, builtRates } = useApp();
   const karatName = useKaratName();
+  const place = placeName(market, lang);
   const [picked, setPicked] = useState<GoldKarat>('21k');
   const gram = gramProductFor(products, picked) ?? gramProductFor(products, '21k')!;
 
@@ -57,9 +58,15 @@ export default function Home() {
     <div className="wrap">
       <section className="landing">
         <div>
-          <h1>{t('اعرف قيمة الذهب قبل أن تبيع أو تشتري', 'Know what gold is worth before you buy or sell')}</h1>
+          {/* Name BTC only while these are its prices. */}
+          <h1>{isBoard
+            ? t('سعر الذهب اليوم في مصر من BTC', 'BTC gold price today in Egypt')
+            : t(`سعر الذهب اليوم في ${place}`, `Gold price today in ${place}`)}</h1>
           <p className="landing-lede">
-            {t(`حاسبة ذهب مجانية بأسعار اليوم في ${placeName(market, lang)}، بدون حساب.`, `A free gold calculator with today’s prices in ${placeName(market, lang)}. No account needed.`)}
+            {t('اعرف قيمة الذهب قبل أن تبيع أو تشتري. ', 'Know what gold is worth before you buy or sell. ')}
+            {isBoard
+              ? t('حاسبة مجانية بأسعار سبائك وجنيهات BTC بالمصنعية، بدون حساب.', 'A free calculator with BTC’s ingot and gold pound prices, workmanship included. No account needed.')
+              : t('حاسبة مجانية بأسعار اليوم، بدون حساب.', 'A free calculator with today’s prices. No account needed.')}
           </p>
           <div className="landing-actions">
             <Link className="cta cta-gold" href={href('value', lang, market)}>{t('افتح الحاسبة', 'Open the calculator')}</Link>
