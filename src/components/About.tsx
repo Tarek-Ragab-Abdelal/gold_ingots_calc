@@ -4,7 +4,7 @@ import type { Language } from '@/lib/types';
 import { Icon } from './icons';
 
 const LINKS: { url: string; name: [ar: string, en: string]; about: [ar: string, en: string] }[] = [
-  { url: 'https://tarekragab.com', name: ['الموقع الشخصي', 'Portfolio'], about: ['tarekragab.com', 'tarekragab.com'] },
+  { url: 'https://www.tarekragab.com/', name: ['الموقع الشخصي', 'Portfolio'], about: ['tarekragab.com', 'tarekragab.com'] },
   { url: 'https://www.linkedin.com/in/tarek-ragab/', name: ['لينكد إن', 'LinkedIn'], about: ['الخبرات', 'Work history'] },
   { url: 'https://www.upwork.com/freelancers/~01f068ac7a77a08223', name: ['Upwork', 'Upwork'], about: ['العمل الحر', 'Freelance profile'] },
   { url: 'https://github.com/Tarek-Ragab-Abdelal', name: ['GitHub', 'GitHub'], about: ['مشاريع مفتوحة المصدر', 'Open-source projects'] },

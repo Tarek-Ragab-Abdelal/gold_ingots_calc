@@ -97,7 +97,7 @@ function Footer() {
             <a href="https://www.linkedin.com/in/tarek-ragab/" {...ext}><BrandIcon name="linkedin" /><span>LinkedIn</span></a>
             <a href="https://www.upwork.com/freelancers/~01f068ac7a77a08223" {...ext}><BrandIcon name="upwork" size={24} /><span>Upwork</span></a>
             <a href="https://github.com/Tarek-Ragab-Abdelal" {...ext}><BrandIcon name="github" /><span>GitHub</span></a>
-            <a href="https://tarekragab.com" {...ext}><Icon name="web" /><span>{t('الموقع', 'Website')}</span></a>
+            <a href="https://www.tarekragab.com/" {...ext}><Icon name="web" /><span>{t('الموقع', 'Website')}</span></a>
           </nav>
         </div>
 
