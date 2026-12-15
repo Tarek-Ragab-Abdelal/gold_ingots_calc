@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { calculate, findProduct, gramProductFor, liveFee } from '@/lib/calculator';
+import { calculate, estimateFee, findProduct, gramProductFor } from '@/lib/calculator';
 import { amount } from '@/lib/numbers';
 import { SITE, href } from '@/lib/routes';
 import type { FormState, GoldKarat } from '@/lib/types';
@@ -9,6 +9,10 @@ import { useApp } from './AppProvider';
 import { Icon } from './icons';
 import SavedSheet from './SavedSheet';
 import { Answer, Chips, Line, NumberInput, Roll, Stepper } from './ui';
+
+// The weights BTC makes ingots in, and what the rest of the gold is usually sold in.
+const INGOT_WEIGHTS = [1, 2.5, 5, 10, 20, 31.1, 50, 100];
+const JEWELLERY_WEIGHTS = [1, 5, 10, 20];
 
 const karatOf = (id: string): GoldKarat => (/18/.test(id) ? '18k' : /22/.test(id) ? '22k' : /21|pound/.test(id) ? '21k' : '24k');
 
@@ -31,7 +35,9 @@ export default function ValueTool() {
   };
   const { result } = calculate(form, products);
   const r = result?.type === 'goldToMoney' ? result : null;
-  const estimate = isGram ? liveFee(products, product, amount(inputs.weight)) : null;
+  const estimate = isGram ? estimateFee(products, product, amount(inputs.weight)) : null;
+  const known = estimate !== null && estimate.source !== 'none';
+  const weights = product.karat === '24k' ? INGOT_WEIGHTS : JEWELLERY_WEIGHTS;
   const key = JSON.stringify([form, market]);
 
   const onSave = () => {
@@ -67,7 +73,7 @@ export default function ValueTool() {
           <span className="input">
             {/* A typed workmanship belongs to one product; start fresh on another. */}
             <select value={product.id} onChange={e => update({ productId: e.target.value, fee: typed('') })}>
-              {products.map(p => <option key={p.id} value={p.id}>{loc.productName(p.name)}</option>)}
+              {products.filter(p => p.kind === 'gram' || p.karat === '21k').map(p => <option key={p.id} value={p.id}>{loc.productName(p.name)}</option>)}
             </select>
             <span className="input-unit"><Icon name="chevron" size={16} /></span>
           </span>
@@ -79,12 +85,19 @@ export default function ValueTool() {
         {isGram && (
           <>
             <Chips label={t('أوزان شائعة', 'Common weights')} value={amount(inputs.weight)} onChange={w => update({ weight: String(w) })}
-              options={[5, 10, 20, 50].map(w => ({ value: w, label: t(`${w} جم`, `${w} g`) }))} />
+              options={weights.map(w => ({ value: w, label: t(`${w} جم`, `${w} g`) }))} />
             <NumberInput label={t('المصنعية للجرام', 'Workmanship per gram')} value={fee} unit={currency} onChange={v => update({ fee: typed(v) })}
-              placeholder={estimate?.source === 'live' ? t(`تقدير BTC: ${money(estimate.perGram, 0)}`, `BTC estimate: ${money(estimate.perGram, 0)}`) : '0'}
-              help={estimate?.source === 'live'
-                ? t('ما يضيفه التاجر فوق سعر الذهب. اتركها فارغة لاستخدام تقدير BTC.', 'What the dealer adds on top of the gold price. Leave it empty to use the BTC estimate.')
-                : t('ما يضيفه الصائغ فوق سعر الذهب. اسأله عنها واكتبها هنا.', 'What the jeweller adds on top of the gold price. Ask for it and type it here.')} />
+              placeholder="0" auto={known ? money(estimate.perGram) : undefined}
+              help={!known
+                ? t('ما يضيفه الصائغ فوق سعر الذهب. اسأله عنها واكتبها هنا.', 'What the jeweller adds on top of the gold price. Ask for it and type it here.')
+                : product.karat === '18k'
+                  ? t('ما يضيفه التاجر فوق سعر الذهب. لا تنشر BTC سعراً لعيار 18، فنقدّرها بـ 2% من سعر الجرام. اكتب رقم التاجر إن عرفته.', 'What the dealer adds on top of the gold price. BTC has no 18K price, so we estimate 2% of the gram price. Type the dealer’s figure if you have it.')
+                  : <FeeHelp rates={INGOT_WEIGHTS.map(w => [w, estimateFee(products, product, w).perGram])}
+                      source={estimate.source === 'usual'
+                        ? t('لوحة BTC غير متاحة الآن، فهذه الأرقام المعتادة في مصر.', 'BTC’s board isn’t available now, so these are the usual figures in Egypt.')
+                        : product.karat === '24k'
+                          ? t('محسوبة من أسعار سبائك BTC. وزن 1 و2.5 جم تقديري لأنه ليس على لوحتها.', 'Worked out from BTC’s ingot prices. 1 and 2.5 g are estimates, as its board doesn’t list them.')
+                          : t('مقدّرة من سعر جنيه BTC، وتقل مع الوزن كما في السبائك.', 'Estimated from BTC’s gold pound, falling with weight as ingots do.')} />} />
           </>
         )}
       </div>
@@ -121,6 +134,22 @@ export default function ValueTool() {
         </div>
       </div>
       <SavedSheet open={listOpen} onClose={() => setListOpen(false)} />
+    </>
+  );
+}
+
+/** Why workmanship changes with the weight, with the figures. */
+function FeeHelp({ rates, source }: Readonly<{ rates: [grams: number, perGram: number][]; source: string }>) {
+  const { t, money } = useApp();
+  // BTC's neighbouring sizes can be pennies apart the other way; don't let rounding show that as a rise.
+  const falling = rates.map(([w], i) => [w, Math.min(...rates.slice(0, i + 1).map(r => r[1]))] as const);
+  return (
+    <>
+      {t('ما يضيفه التاجر فوق سعر الذهب. كلما زاد وزن القطعة قلّت للجرام:', 'What the dealer adds on top of the gold price. The heavier the piece, the less per gram:')}
+      <span className="rates">
+        {falling.map(([w, f]) => <span key={w}><span>{t(`${w} جم`, `${w} g`)}</span><strong className="num">{money(f, 0)}</strong></span>)}
+      </span>
+      {source} {t('اكتب رقم التاجر لتستخدمه بدلاً منها.', 'Type the dealer’s figure to use it instead.')}
     </>
   );
 }

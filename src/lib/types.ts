@@ -27,6 +27,8 @@ export interface GoldProduct {
   bid: number;
   /** Worked out by the app, not quoted by the dealer. */
   estimated?: boolean;
+  /** No live piece prices, but this is Egypt, where the usual workmanship is known. */
+  usualFees?: boolean;
 }
 
 /** The world gold price in dollars per ounce, and what a dollar buys in each currency. */
@@ -77,10 +79,8 @@ export type FieldErrors = Partial<Record<FieldName, string>>;
 /** How the workmanship per gram was chosen. */
 export interface FeeInfo {
   perGram: number;
-  /** 'live': implied by a dealer piece price; 'custom': typed in; 'none': unknown. */
-  source: 'live' | 'custom' | 'none';
-  /** The piece the live figure was read from, e.g. "Gold Pound". */
-  basis?: string;
+  /** 'live': from the dealer's piece prices; 'usual': Egypt's usual figures; 'custom': typed in; 'none': unknown. */
+  source: 'live' | 'usual' | 'custom' | 'none';
 }
 
 export interface GoldToMoneyResult {

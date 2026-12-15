@@ -154,7 +154,7 @@ export function worldSnapshot(world: WorldPrices, market: MarketId): PriceSnapsh
   const karats: GoldKarat[] = market === 'eg' ? ['24k', '21k', '18k'] : ['24k', '22k', '21k', '18k'];
   const products = karats.map((karat): GoldProduct => ({
     id: `${karat}_gold`, name: `${karat.toUpperCase()} Gold`, karat, kind: 'gram', weight: 1,
-    ask: g24 * PURITY[karat], bid: g24 * PURITY[karat], estimated: true,
+    ask: g24 * PURITY[karat], bid: g24 * PURITY[karat], estimated: true, usualFees: market === 'eg',
   }));
   return { products, source: 'spot', fetchedAt: world.fetchedAt };
 }

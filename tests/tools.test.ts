@@ -90,6 +90,10 @@ test('saved inputs survive bad data, and old calculations open in the right tool
   const old = { calcType: 'moneyToGold', productId: 'gold_pound', pieces: '1', weight: '1', fee: '', budget: '90000', buyMode: 'pieces' } as const;
   const next = applyForm(DEFAULT_INPUTS, old, 'eg');
   assert.deepEqual([next.budget.value, next.budgetBuys, next.weight], ['90000', 'pounds', '10']);
+  // Ingots are no longer products: they open as 24K gold of the same weight.
+  const ingot = applyForm(DEFAULT_INPUTS, { ...old, calcType: 'goldToMoney', productId: 'ingot_20' }, 'eg');
+  assert.deepEqual([ingot.productId, ingot.weight], ['24k_gold', '20']);
+  assert.equal(sanitizeInputs({ productId: 'gold_ounce' }).weight, '31.1035');
 });
 
 test('addresses: build and read back, and every one is available offline', () => {

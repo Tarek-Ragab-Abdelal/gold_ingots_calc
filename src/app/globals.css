@@ -268,6 +268,14 @@ button, .cta, .tile, .stamps a, .support a { transition: background-color .18s, 
   animation: pop .18s var(--ease);
 }
 
+/* Clear of the top bar and the phone's tab bar when it opens */
+.bubble { scroll-margin-block: 72px 104px; }
+/* Workmanship by weight, inside a help bubble */
+.rates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.rates > span { display: grid; justify-items: center; padding: 6px 2px; border-radius: 6px; background: rgb(237 234 228 / .1); line-height: 1.35; }
+.rates > span > span { color: #b3aea5; font-size: 12.5px; }
+.rates strong { color: #e0b85f; font-weight: 500; }
+
 /* ── the answer ───────────────────────────────────────────── */
 .plate { padding: 12px 16px; border: 10px solid; border-color: var(--bevels); border-radius: 4px; background: var(--bar); color: #1c1a17; font-size: 14px; }
 .plate .note { color: #3a2c10; font-weight: 500; }

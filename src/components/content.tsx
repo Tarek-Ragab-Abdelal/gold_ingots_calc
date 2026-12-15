@@ -21,7 +21,7 @@ const QUESTIONS: Record<ToolId, Question[]> = {
   value: [
     {
       q: ['ما هي المصنعية؟', 'What is workmanship?'],
-      a: ['ما يضيفه التاجر فوق سعر الذهب. في السبائك والجنيهات هي داخلة في سعر القطعة، ولا تسترد قيمتها عند البيع.', 'What the dealer adds on top of the gold price. For ingots and pounds it is already in the piece price, and you don’t get it back when you sell.'],
+      a: ['ما يضيفه التاجر فوق سعر الذهب. تقل للجرام كلما زاد وزن القطعة، ولا تسترد قيمتها عند البيع.', 'What the dealer adds on top of the gold price. It is less per gram on heavier pieces, and you don’t get it back when you sell.'],
     },
     {
       egypt: true,

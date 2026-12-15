@@ -27,6 +27,9 @@ export function Help({ children, className = '' }: Readonly<{ children: React.Re
 
   useEffect(() => {
     if (!open) return;
+    // Near the bottom of a phone the tab bar would cover it.
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    root.current?.querySelector('.bubble')?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
     const outside = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('pointerdown', outside);
@@ -54,6 +57,8 @@ interface NumberInputProps {
   unit?: string;
   placeholder?: string;
   help?: React.ReactNode;
+  /** The app's own figure, shown until someone types theirs. Leaving the field empty brings it back. */
+  auto?: string;
 }
 
 /** The text box itself: groups thousands as you type and keeps the cursor in place. */
@@ -83,13 +88,15 @@ function NumberBox({ id, value, onChange, placeholder, whole }: Readonly<{
   );
 }
 
-export function NumberInput({ label, value, onChange, unit, placeholder, help }: Readonly<NumberInputProps>) {
+export function NumberInput({ label, value, onChange, unit, placeholder, help, auto }: Readonly<NumberInputProps>) {
   const id = useId();
+  // Tapping in empties the box, with the app's figure as a hint, so typing never adds to it.
+  const [editing, setEditing] = useState(false);
   return (
     <div className="field">
       <span className="field-label"><label htmlFor={id}>{label}</label>{help && <Help>{help}</Help>}</span>
-      <span className={unit ? 'input has-unit' : 'input'}>
-        <NumberBox id={id} value={value} onChange={onChange} placeholder={placeholder} />
+      <span className={unit ? 'input has-unit' : 'input'} onFocus={() => setEditing(true)} onBlur={() => setEditing(false)}>
+        <NumberBox id={id} value={value || (editing ? '' : auto ?? '')} placeholder={auto ?? placeholder} onChange={onChange} />
         {unit && <span className="input-unit">{unit}</span>}
       </span>
     </div>

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mapBtcRow } from '../src/lib/goldApi';
-import { bestMix, calculate, liveFee, validate } from '../src/lib/calculator';
+import { bestMix, calculate, estimateFee, validate } from '../src/lib/calculator';
 import type { FormState, GoldProduct } from '../src/lib/types';
 
 const rows = [
@@ -39,27 +39,57 @@ test('gold by the gram uses the weight (1 × 5 g of 21K is 5 g, not 1 g)', () =>
   close(result.totalWeight, 5);
   close(result.goldValue, 5 * 5906.1);
   close(result.sellTotal, 5 * 5843.8); // no workmanship taken off a sale
-  // Live 21K workmanship comes from the pound: 47528 / 8 − 5906.1 = 34.9 per gram
-  close(result.fee!.perGram, 47528 / 8 - 5906.1);
-  close(result.buyTotal, 5 * (47528 / 8));
+  // A little over the 8 g pound's 34.9 per gram, because the piece is lighter.
+  assert.ok(result.fee!.perGram > 47528 / 8 - 5906.1 && result.fee!.perGram < 40);
+  close(result.buyTotal, 5 * (5906.1 + result.fee!.perGram));
 });
 
-test('workmanship tier follows the weight of each piece, not the count', () => {
+const perGram = (id: string, grams: number) => estimateFee(products, products.find(p => p.id === id)!, grams).perGram;
+
+test('workmanship per gram falls with weight and matches BTC at its own ingot sizes', () => {
+  const five = 33974 / 5 - 6749.01;
+  close(perGram('24k_gold', 5), five);
+  close(perGram('24k_gold', 20), 135817 / 20 - 6749.01);
+  close(perGram('24k_gold', 100), 677937 / 100 - 6749.01);
+  // Lighter than anything BTC lists: the usual ratio to the 5 g rate.
+  close(perGram('24k_gold', 1), (five * 185) / 85);
+  close(perGram('24k_gold', 2.5), (five * 110) / 85);
+  close(perGram('21k_gold', 8), 47528 / 8 - 5906.1);
+  for (const id of ['24k_gold', '21k_gold']) {
+    const fees = [0.5, 1, 2, 2.5, 4, 5, 8, 15, 20, 31.1, 50, 100, 250].map(w => perGram(id, w));
+    // Two of BTC's own ingots can differ by pennies the other way.
+    fees.slice(1).forEach((f, i) => assert.ok(f <= fees[i]! + 0.2, `${id}: ${fees.join(' ')}`));
+    assert.ok(fees[1]! > fees[5]! * 1.3 && fees[5]! > fees[11]!);
+  }
+});
+
+test('ingots priced at the gram price give no workmanship, never a broken number', () => {
   const g24 = products.find(p => p.id === '24k_gold')!;
-  close(liveFee(products, g24, 100).perGram, 677937 / 100 - 6749.01);
-  close(liveFee(products, g24, 12).perGram, 67949 / 10 - 6749.01);
-  assert.equal(liveFee(products, g24, 1).basis, '5 Gram Ingot');
+  const flat = products.map(p => (p.kind === 'piece' && p.karat === '24k' ? { ...p, ask: p.weight * g24.ask } : p));
+  assert.ok(estimateFee(flat, g24, 1).perGram < 1e-6);
+  for (const w of [1, 8, 50]) assert.ok(Number.isFinite(estimateFee(flat, flat.find(p => p.id === '21k_gold')!, w).perGram));
 });
 
-test('a typed workmanship wins over the estimate, and 18K has no estimate', () => {
+test('the weight of each piece sets the rate, not the count', () => {
+  const one = calculate(form({ productId: '24k_gold', pieces: '10', weight: '1' }), products).result;
+  const ten = calculate(form({ productId: '24k_gold', pieces: '1', weight: '10' }), products).result;
+  assert.ok(one?.type === 'goldToMoney' && ten?.type === 'goldToMoney');
+  assert.ok(one.workmanship > ten.workmanship * 2);
+  close(ten.buyTotal, 67949); // what BTC's own 10 g ingot costs
+});
+
+test('a typed workmanship wins; 18K is 2% by default; unknown outside Egypt', () => {
   const typed = calculate(form({ productId: '18k_gold', pieces: '2', weight: '5', fee: '100' }), products).result;
   assert.ok(typed && typed.type === 'goldToMoney');
   close(typed.totalWeight, 10);
   close(typed.buyTotal, 10 * (5061.76 + 100));
-  const none = calculate(form({ productId: '18k_gold', pieces: '2', weight: '5' }), products).result;
-  assert.ok(none && none.type === 'goldToMoney');
-  assert.equal(none.fee!.source, 'none');
-  close(none.buyTotal, 10 * 5061.76);
+  close(perGram('18k_gold', 5), 5061.76 * 0.02);
+  const grams = products.filter(p => p.kind === 'gram');
+  assert.equal(estimateFee(grams, grams[0]!, 5).source, 'none');
+  // Egypt without BTC's board: the usual figures.
+  const egypt = grams.map(p => ({ ...p, usualFees: true }));
+  assert.equal(estimateFee(egypt, egypt.find(p => p.karat === '24k')!, 1).perGram, 185);
+  assert.equal(estimateFee(egypt, egypt.find(p => p.karat === '21k')!, 8).perGram, 75);
 });
 
 test('coins and ingots use the dealer piece price both ways', () => {
