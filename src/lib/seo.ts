@@ -97,11 +97,31 @@ export const siteViewport: Viewport = {
   viewportFit: 'cover',
 };
 
-/** Tells search engines this is a free web app. */
+/**
+ * The site's name in search results. Google reads it from a WebSite entry on
+ * the homepage and keeps one name per site, so it is the same in both languages.
+ */
+const WEBSITE = {
+  '@type': 'WebSite',
+  '@id': `${SITE}/#website`,
+  name: 'Gold Calculator',
+  alternateName: ['حاسبة الذهب', 'Gold Calculator Egypt'],
+  url: `${SITE}/`,
+  inLanguage: ['ar', 'en'],
+};
+
+/** Names the site and tells search engines this is a free web app. */
 export function appJsonLd(lang: Language): string {
   return JSON.stringify({
     '@context': 'https://schema.org',
+    '@graph': [WEBSITE, webApp(lang)],
+  });
+}
+
+function webApp(lang: Language) {
+  return {
     '@type': 'WebApplication',
+    isPartOf: { '@id': WEBSITE['@id'] },
     name: lang === 'ar' ? 'حاسبة الذهب' : 'Gold Calculator',
     url: SITE + href('home', lang),
     description: COPY.home[lang][1],
@@ -111,5 +131,5 @@ export function appJsonLd(lang: Language): string {
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: 0, priceCurrency: 'EGP' },
     author: { '@type': 'Person', name: 'Tarek Ragab', url: 'https://www.tarekragab.com/' },
-  });
+  };
 }

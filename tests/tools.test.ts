@@ -112,3 +112,15 @@ test('addresses: build and read back, and every one is available offline', () =>
   }
   assert.equal(readPath('/nope/').page, null);
 });
+
+test('both homepages name the site the same way for search results', async () => {
+  const { appJsonLd } = await import('../src/lib/seo');
+  for (const lang of ['ar', 'en'] as const) {
+    const graph = JSON.parse(appJsonLd(lang))['@graph'];
+    const site = graph.find((n: { '@type': string }) => n['@type'] === 'WebSite');
+    assert.equal(site.name, 'Gold Calculator');
+    assert.equal(site.url, 'https://gold.tarekragab.com/');
+    assert.ok(site.alternateName.includes('حاسبة الذهب'));
+    assert.ok(graph.some((n: { '@type': string }) => n['@type'] === 'WebApplication'));
+  }
+});
